@@ -5,7 +5,5 @@ public enum EntityType
     USER,
     RECIPE,
     CATEGORY,
-    INGREDIENT,
-    STEP,
     UNIT
 }

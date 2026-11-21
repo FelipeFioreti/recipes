@@ -42,7 +42,7 @@ public class ChangeLogBuilderTests
     }
 
     [Fact]
-    public void ToJsonObject_IgnoraNavegacoesEColecoesDeEntidades()
+    public void ToJsonObject_IncluiIngredientesEPassosDentroDaReceita()
     {
         var recipe = new Recipe(
             "Bolo", "Descricao", 5, 7,
@@ -51,11 +51,32 @@ public class ChangeLogBuilderTests
 
         var json = ChangeLogBuilder.ToJsonObject(recipe);
 
-        Assert.False(json.ContainsKey(nameof(Recipe.Ingredients)));
-        Assert.False(json.ContainsKey(nameof(Recipe.Steps)));
-        Assert.False(json.ContainsKey(nameof(Recipe.User)));
-        Assert.False(json.ContainsKey(nameof(Recipe.Category)));
-        Assert.False(json.ContainsKey(nameof(Recipe.ChangeLogs)));
+        var ingredient = Assert.Single(json[nameof(Recipe.Ingredients)]!.AsArray())!.AsObject();
+        Assert.Equal("Farinha", ingredient["Name"]?.GetValue<string>());
+        Assert.Equal(200m, ingredient["Quantity"]?.GetValue<decimal>());
+        Assert.Equal(1, ingredient["UnitId"]?.GetValue<int>());
+        Assert.False(ingredient.ContainsKey(nameof(Ingredient.Recipe)));
+        Assert.False(ingredient.ContainsKey(nameof(Ingredient.Unit)));
+
+        var step = Assert.Single(json[nameof(Recipe.Steps)]!.AsArray())!.AsObject();
+        Assert.Equal("Misturar", step["Description"]?.GetValue<string>());
+        Assert.False(step.ContainsKey(nameof(Step.Recipe)));
+    }
+
+    [Fact]
+    public void ToJsonObject_IgnoraNavegacoesParaOutrasEntidades()
+    {
+        var recipe = new Recipe("Bolo", "Descricao", 5, 7, [], []);
+        var category = new Category("Doces");
+
+        var recipeJson = ChangeLogBuilder.ToJsonObject(recipe);
+        var categoryJson = ChangeLogBuilder.ToJsonObject(category);
+
+        Assert.False(recipeJson.ContainsKey(nameof(Recipe.User)));
+        Assert.False(recipeJson.ContainsKey(nameof(Recipe.Category)));
+        Assert.False(recipeJson.ContainsKey(nameof(Recipe.ChangeLogs)));
+        Assert.False(categoryJson.ContainsKey(nameof(Category.Recipes)));
+        Assert.False(categoryJson.ContainsKey(nameof(Category.ChangeLogs)));
     }
 
     [Fact]
@@ -67,7 +88,10 @@ public class ChangeLogBuilderTests
 
         Assert.Equal("USER", json["Role"]?.GetValue<string>());
         Assert.False(json.ContainsKey(nameof(User.PasswordHash)));
+        Assert.False(json.ContainsKey(nameof(User.Recipes)));
         Assert.False(json.ContainsKey(nameof(User.RefreshTokens)));
+        Assert.False(json.ContainsKey(nameof(User.PasswordResetTokens)));
+        Assert.False(json.ContainsKey(nameof(User.ChangeLogs)));
     }
 
     private sealed record IngredientData(int? Id, string Name, decimal Quantity, int UnitId) : IRecipeIngredientData;

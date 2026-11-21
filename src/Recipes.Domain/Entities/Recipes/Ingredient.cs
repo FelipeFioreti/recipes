@@ -1,16 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
-using Recipes.Domain.Entities.Enums;
 
 namespace Recipes.Domain.Entities.Recipes;
 
-[Table("Ingredients")]
-public class Ingredient : BaseEntity, IChangeLogEntity
+public class Ingredient : BaseEntity
 {
-    public const EntityType Type = EntityType.INGREDIENT;
-
     public Ingredient()
     {
     }
@@ -31,16 +26,14 @@ public class Ingredient : BaseEntity, IChangeLogEntity
     }
 
     public int RecipeId { get; set; }
-    public Recipe Recipe { get; set; } = null!;
+    [JsonIgnore] public Recipe Recipe { get; set; } = null!;
 
-    [MaxLength(255)] [Required] public string Name { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     public decimal Quantity { get; set; }
 
     public int UnitId { get; set; }
-    public Unit Unit { get; set; } = null!;
-
-    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
+    [JsonIgnore] public Unit Unit { get; set; } = null!;
 
     public void Update(string name, decimal quantity, int unitId)
     {

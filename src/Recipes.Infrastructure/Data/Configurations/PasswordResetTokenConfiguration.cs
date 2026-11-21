@@ -14,7 +14,8 @@ public class PasswordResetTokenConfiguration : BaseEntityConfiguration<PasswordR
         builder.HasQueryFilter(QueryFilters.ActiveUser, e => e.User != null && e.User.DeletedAt == null);
 
         builder.Property(e => e.TokenHash)
-            .IsRequired();
+            .IsRequired()
+            .HasMaxLength(255);
 
         builder.Property(e => e.ExpiresAt)
             .IsRequired();

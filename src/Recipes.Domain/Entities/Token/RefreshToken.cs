@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Users;
 
@@ -19,10 +17,10 @@ public class RefreshToken : BaseEntity
         UserId = user.Id;
     }
 
-    [Required] [MaxLength(255)] public string TokenHash { get; private set; } = null!;
+    public string TokenHash { get; private set; } = null!;
     public DateTime ExpiresAt { get; private set; }
     public DateTime? RevokedAt { get; private set; }
-    [ForeignKey("User")] [Required] public int UserId { get; private set; }
+    public int UserId { get; private set; }
     public virtual User? User { get; private set; }
 
     public bool IsExpired() => DateTime.UtcNow > ExpiresAt;

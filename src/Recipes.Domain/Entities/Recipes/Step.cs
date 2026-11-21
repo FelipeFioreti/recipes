@@ -1,17 +1,11 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
-using Recipes.Domain.Entities.Admin;
+using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Base;
-using Recipes.Domain.Entities.Enums;
 
 namespace Recipes.Domain.Entities.Recipes;
 
-[Table("Steps")]
-public class Step : BaseEntity, IChangeLogEntity
+public class Step : BaseEntity
 {
-    public const EntityType Type = EntityType.STEP;
-
     [SetsRequiredMembers]
     public Step()
     {
@@ -35,13 +29,11 @@ public class Step : BaseEntity, IChangeLogEntity
     }
 
     public int RecipeId { get; set; }
-    public Recipe Recipe { get; set; } = null!;
+    [JsonIgnore] public Recipe Recipe { get; set; } = null!;
 
     public int Position { get; set; }
 
-    [MaxLength(2000)] [Required] public required string Description { get; set; }
-
-    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
+    public required string Description { get; set; }
 
     public void Update(string description, int position)
     {
