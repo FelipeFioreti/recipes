@@ -2,12 +2,15 @@ using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
+using Recipes.Domain.Entities.Enums;
 
 namespace Recipes.Domain.Entities.Recipes;
 
 [Table("Ingredients")]
-public class Ingredient : BaseEntity
+public class Ingredient : BaseEntity, IChangeLogEntity
 {
+    public const EntityType Type = EntityType.INGREDIENT;
+
     public Ingredient()
     {
     }
@@ -36,6 +39,8 @@ public class Ingredient : BaseEntity
 
     public int UnitId { get; set; }
     public Unit Unit { get; set; } = null!;
+
+    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string name, decimal quantity, int unitId)
     {

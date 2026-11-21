@@ -1,14 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Recipes;
 
 namespace Recipes.Domain.Entities.Recipes;
 
 [Table("Recipes")]
-public class Recipe : BaseEntity
+public class Recipe : BaseEntity, IChangeLogEntity
 {
+    public const EntityType Type = EntityType.RECIPE;
+
     public Recipe()
     {
     }
@@ -49,6 +53,8 @@ public class Recipe : BaseEntity
 
     public ICollection<Ingredient> Ingredients { get; init; } = [];
     public ICollection<Step> Steps { get; init; } = [];
+
+    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     /// <paramref name="ingredients"/> e <paramref name="steps"/> nulos deixam a colecao correspondente
     /// intocada; uma lista (mesmo vazia) substitui por completo, desativando quem nao aparecer nela.

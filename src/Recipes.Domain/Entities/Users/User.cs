@@ -1,6 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
+using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
@@ -9,8 +10,10 @@ using Recipes.Domain.Entities.Token;
 namespace Recipes.Domain.Entities.Users;
 
 [Table("Users")]
-public class User : BaseEntity
+public class User : BaseEntity, IChangeLogEntity
 {
+    public const EntityType Type = EntityType.USER;
+
     public User()
     {
     }
@@ -36,6 +39,8 @@ public class User : BaseEntity
     public ICollection<Recipe>? Recipes { get; init; } = new List<Recipe>();
     public ICollection<RefreshToken>? RefreshTokens { get; init; } = new List<RefreshToken>();
     public ICollection<PasswordResetToken>? PasswordResetTokens { get; init; } = new List<PasswordResetToken>();
+
+    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string name)
     {

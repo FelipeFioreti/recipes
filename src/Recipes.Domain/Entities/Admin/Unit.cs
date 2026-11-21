@@ -1,12 +1,15 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using Recipes.Domain.Entities.Base;
+using Recipes.Domain.Entities.Enums;
 
 namespace Recipes.Domain.Entities.Admin;
 
 [Table("Units")]
-public class Unit : BaseEntity
+public class Unit : BaseEntity, IChangeLogEntity
 {
+    public const EntityType Type = EntityType.UNIT;
+
     public Unit()
     {
     }
@@ -23,6 +26,8 @@ public class Unit : BaseEntity
     [Required] public bool ShowAbbreviation { get; set; }
 
     [MaxLength(10)] public string Abbreviation { get; set; } = string.Empty;
+
+    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string name, bool showAbbreviation, string abbreviation)
     {

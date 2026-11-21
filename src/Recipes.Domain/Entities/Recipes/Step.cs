@@ -1,13 +1,17 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
+using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
+using Recipes.Domain.Entities.Enums;
 
 namespace Recipes.Domain.Entities.Recipes;
 
 [Table("Steps")]
-public class Step : BaseEntity
+public class Step : BaseEntity, IChangeLogEntity
 {
+    public const EntityType Type = EntityType.STEP;
+
     [SetsRequiredMembers]
     public Step()
     {
@@ -36,6 +40,8 @@ public class Step : BaseEntity
     public int Position { get; set; }
 
     [MaxLength(2000)] [Required] public required string Description { get; set; }
+
+    [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string description, int position)
     {
