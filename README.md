@@ -45,20 +45,22 @@ O registro no container fica no projeto dono do servico, nao no host: `AddApplic
 
 ### Com Docker (recomendado)
 
-O `docker-compose.dev.yml` sobe migrations, API e frontend com hot reload. Requer o
+O `docker-compose.dev.yml` sobe Postgres, migrations, API e frontend com hot reload. Requer o
 [`chefarchive-web`](https://github.com/FelipeFioreti/chefarchive-web) clonado ao lado deste repositorio
 (`../chefarchive-web`).
 
 Toda a configuracao de dev da API (connection string, `AppSettings:Secret`) fica em
 `src/Recipes.Api/appsettings.Development.json`, que esta no `.gitignore` e e montado nos containers da API
-e das migrations. Crie o arquivo a partir do exemplo versionado e preencha:
+e das migrations. Crie o arquivo a partir do exemplo versionado e preencha o `AppSettings:Secret`:
 
 ```bash
 cp src/Recipes.Api/appsettings.Development.example.json src/Recipes.Api/appsettings.Development.json
 ```
 
-O compose nao sobe banco: use a connection string de um banco de desenvolvimento. As migrations sao
-aplicadas nele a cada subida.
+O banco e um Postgres local (servico `db`, imagem `postgres:17`). O exemplo ja traz a connection string
+dele, com `Host=db`: `db` e o nome do servico na rede do Docker, entao essa connection string so funciona
+de dentro dos containers. As migrations sao aplicadas a cada subida, e os dados ficam no volume
+`chefarchive-dev_db-data` entre uma subida e outra.
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
@@ -68,6 +70,19 @@ docker compose -f docker-compose.dev.yml up --build
 |---|---|
 | Frontend (`ng serve`) | http://localhost:4200 |
 | API (`dotnet watch`) | http://localhost:5184 |
+| Postgres | `localhost:5432`, banco `recipes`, usuario/senha `postgres`/`postgres` |
+
+Consultar o banco pelo `psql` do container:
+
+```bash
+docker compose -f docker-compose.dev.yml exec db psql -U postgres -d recipes
+```
+
+Comecar com o banco zerado (apaga so o volume do banco; as migrations recriam tudo na proxima subida):
+
+```bash
+docker compose -f docker-compose.dev.yml rm -sf db migration && docker volume rm chefarchive-dev_db-data
+```
 
 Alteracoes em `.cs`/`.ts` recarregam sozinhas. Migrations novas exigem rodar o servico de novo:
 `docker compose -f docker-compose.dev.yml up --build migration`. Mudou o `package-lock.json` do frontend?
@@ -86,6 +101,11 @@ dotnet user-secrets set "AppSettings:Secret" "<segredo com pelo menos 32 caracte
 ```bash
 dotnet run --project src/Recipes.Api --launch-profile http
 ```
+
+Com `Host=localhost`, essa connection string aponta para o Postgres do `docker-compose.dev.yml` (servico
+`db`, publicado em `localhost:5432`). Em Development os user secrets tem prioridade sobre o
+`appsettings.Development.json`, entao o `Host=db` dele nao atrapalha quem roda fora do Docker; o mesmo vale
+para os comandos do `dotnet ef` rodados na maquina.
 
 O perfil `http` sobe em `http://localhost:5184`, que e o alvo do `proxy.conf.json` do frontend
 ([`chefarchive-web`](https://github.com/FelipeFioreti/chefarchive-web)) e do `environment.development.ts`.
