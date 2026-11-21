@@ -37,12 +37,17 @@ public class ChangeLogServiceTests
         var oldValue = new JsonObject { ["Name"] = "Doces" };
         var newValue = new JsonObject { ["Name"] = "Sobremesas" };
         _repository.GetByEntity(EntityType.CATEGORY, EntityUuid)
-            .Returns([new ChangeLog(EntityUuid, EntityType.CATEGORY, oldValue, newValue)]);
+            .Returns([
+                new ChangeLog(EntityUuid, EntityType.CATEGORY, ChangeLogChanges.UPDATE, "Category updated",
+                    oldValue, newValue)
+            ]);
 
         var response = Assert.Single(await _service.GetByEntity(EntityType.CATEGORY, EntityUuid));
 
         Assert.Equal(EntityType.CATEGORY, response.EntityType);
         Assert.Equal(EntityUuid, response.EntityUuid);
+        Assert.Equal(ChangeLogChanges.UPDATE, response.Change);
+        Assert.Equal("Category updated", response.Description);
         Assert.Equal("Doces", response.OldValue?["Name"]?.GetValue<string>());
         Assert.Equal("Sobremesas", response.NewValue?["Name"]?.GetValue<string>());
     }
@@ -53,5 +58,24 @@ public class ChangeLogServiceTests
         _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>()).Returns([]);
 
         Assert.Empty(await _service.GetByEntity(EntityType.RECIPE, EntityUuid));
+    }
+
+    [Fact]
+    public async Task RegisterChange_MontaOChangeLogEPersiste()
+    {
+        var recipe = new Recipe("Bolo", "d", 1, 7, [], []);
+        var oldValue = new JsonObject { ["Name"] = "Antigo" };
+        var newValue = new JsonObject { ["Name"] = "Bolo" };
+
+        await _service.RegisterChange(Recipe.Type, recipe, ChangeLogChanges.UPDATE, "Recipe updated",
+            oldValue, newValue);
+
+        await _repository.Received(1).Create(Arg.Is<ChangeLog>(changeLog =>
+            changeLog.EntityType == EntityType.RECIPE &&
+            changeLog.EntityUuid == recipe.Uuid &&
+            changeLog.Change == ChangeLogChanges.UPDATE &&
+            changeLog.Description == "Recipe updated" &&
+            changeLog.OldValue == oldValue &&
+            changeLog.NewValue == newValue));
     }
 }

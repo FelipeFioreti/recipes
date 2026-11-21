@@ -16,6 +16,13 @@ public class ChangeLogConfiguration : BaseEntityConfiguration<ChangeLog>
             .HasConversion<string>()
             .IsRequired()
             .HasMaxLength(50);
+        builder.Property(e => e.Change)
+            .HasConversion<string>()
+            .IsRequired()
+            .HasMaxLength(50);
+        builder.Property(e => e.Description)
+            .IsRequired()
+            .HasMaxLength(500);
         builder.Property(e => e.OldValue)
             .HasColumnType("jsonb");
         builder.Property(e => e.NewValue)

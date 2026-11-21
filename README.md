@@ -125,6 +125,72 @@ dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-p
 dotnet ef database update --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
 ```
 
+### Regra: nunca editar migrations a mao
+
+Tudo em `src/Recipes.Infrastructure/Migrations/` e gerado pelo `dotnet ef`:
+
+- `<timestamp>_<Nome>.cs`: o `Up`/`Down` da migration;
+- `<timestamp>_<Nome>.Designer.cs`: os metadados da migration;
+- `ApplicationDbContextModelSnapshot.cs`: o retrato do modelo depois da ultima migration. O EF compara o
+  modelo atual com ele para decidir o que entra na proxima migration.
+
+Nenhum desses arquivos e editado manualmente. Revisar o `.cs` gerado (conferir o `Up`/`Down`, se nada
+foi removido sem querer) e esperado; alterar, nao. Se a migration nao sair como deveria, o ajuste e no
+modelo (entidade, `IEntityTypeConfiguration`, `BaseEntityConfiguration`), e a migration e gerada de
+novo. A migration e o snapshot vao sempre juntos no mesmo commit da mudanca de modelo.
+
+Casos que so se resolvem editando a migration (SQL customizado, migracao de dados) devem ser
+combinados antes.
+
+### Alterando uma migration com o `dotnet ef`
+
+**Nova mudanca de modelo:** altere o modelo e gere a migration (nome em PascalCase descrevendo a
+mudanca, ex.: `AddChangeLog`):
+
+```bash
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A ultima migration saiu errada e ainda nao foi commitada nem aplicada em nenhum banco:** remova,
+ajuste o modelo e gere de novo. O `remove` apaga os arquivos da migration e restaura o snapshot.
+
+```bash
+dotnet ef migrations remove --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A ultima migration ja foi aplicada no seu banco local, mas nao foi commitada:** desfaca no banco
+voltando para a migration anterior, depois remova e gere de novo.
+
+```bash
+dotnet ef database update <MigrationAnterior> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations remove --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A migration ja foi commitada (ou aplicada em outro ambiente):** nao remova nem altere. Ajuste o
+modelo e gere uma migration nova que corrige a anterior:
+
+```bash
+dotnet ef migrations add <NomeDaCorrecao> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**Comandos de apoio:**
+
+```bash
+# O modelo tem mudancas que ainda nao viraram migration?
+dotnet ef migrations has-pending-model-changes --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Lista as migrations e quais ja foram aplicadas no banco configurado
+dotnet ef migrations list --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Gera o SQL de um intervalo de migrations, para revisar antes de aplicar
+dotnet ef migrations script <De> <Ate> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Volta o banco para uma migration especifica (0 desfaz todas)
+dotnet ef database update <Migration> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
 ## Docker
 
 Este repositorio publica as imagens `chefarchive-api`, `chefarchive-api-migrations` e

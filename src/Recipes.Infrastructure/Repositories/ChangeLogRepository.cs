@@ -19,4 +19,13 @@ public class ChangeLogRepository(ApplicationDbContext context) : IChangeLogRepos
             .ThenByDescending(changeLog => changeLog.Id)
             .ToListAsync();
     }
+
+    public async Task<ChangeLog> Create(ChangeLog changeLog)
+    {
+        ArgumentNullException.ThrowIfNull(changeLog);
+
+        await _dbSet.AddAsync(changeLog);
+        await context.SaveChangesAsync();
+        return changeLog;
+    }
 }

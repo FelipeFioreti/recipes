@@ -11,6 +11,8 @@ public record ChangeLogResponse
         Id = changeLog.Id;
         EntityType = changeLog.EntityType;
         EntityUuid = changeLog.EntityUuid;
+        Change = changeLog.Change;
+        Description = changeLog.Description;
         OldValue = changeLog.OldValue;
         NewValue = changeLog.NewValue;
         CreatedAt = changeLog.CreatedAt;
@@ -19,6 +21,8 @@ public record ChangeLogResponse
     public int Id { get; init; }
     public EntityType EntityType { get; init; }
     public Guid EntityUuid { get; init; }
+    public ChangeLogChanges Change { get; init; }
+    public string Description { get; init; } = string.Empty;
     public JsonObject? OldValue { get; init; }
     public JsonObject? NewValue { get; init; }
     public DateTime CreatedAt { get; init; }
