@@ -7,6 +7,7 @@ public record UnitResponse
     public UnitResponse(Unit unit)
     {
         Id = unit.Id;
+        Uuid = unit.Uuid;
         Name = unit.Name;
         ShowAbbreviation = unit.ShowAbbreviation;
         Abbreviation = unit.Abbreviation;
@@ -16,6 +17,7 @@ public record UnitResponse
     }
 
     public int Id { get; init; }
+    public Guid Uuid { get; init; }
     public string Name { get; init; } = string.Empty;
     public bool ShowAbbreviation { get; init; }
     public string Abbreviation { get; init; } = string.Empty;

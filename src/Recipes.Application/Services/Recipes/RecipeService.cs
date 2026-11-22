@@ -49,7 +49,7 @@ public class RecipeService(
         if (createdRecipe == null)
             return null;
 
-        await changeLogService.RegisterChange(Recipe.Type, createdRecipe, ChangeLogChanges.CREATE, "Recipe created",
+        await changeLogService.RegisterChange(createdRecipe, ChangeLogChanges.CREATE, "Recipe created",
             null, ChangeLogBuilder.ToJsonObject(createdRecipe));
 
         return createdRecipe.ToResponse();
@@ -75,7 +75,7 @@ public class RecipeService(
         if (updatedRecipe == null)
             return null;
 
-        await changeLogService.RegisterChange(Recipe.Type, updatedRecipe, ChangeLogChanges.UPDATE, "Recipe updated",
+        await changeLogService.RegisterChange(updatedRecipe, ChangeLogChanges.UPDATE, "Recipe updated",
             oldValue, ChangeLogBuilder.ToJsonObject(updatedRecipe));
 
         return updatedRecipe.ToResponse();
@@ -97,7 +97,7 @@ public class RecipeService(
         recipe.Disable();
         await recipeRepository.Update(recipe);
         
-        await changeLogService.RegisterChange(Recipe.Type, recipe, ChangeLogChanges.DELETE, "Recipe deleted",
+        await changeLogService.RegisterChange(recipe, ChangeLogChanges.DELETE, "Recipe deleted",
             oldValue, ChangeLogBuilder.ToJsonObject(recipe));
 
         return true;

@@ -8,7 +8,7 @@ namespace Recipes.Domain.Entities.Recipes;
 
 public class Category : BaseEntity, IChangeLogEntity
 {
-    public const EntityType Type = EntityType.CATEGORY;
+    public static EntityType Type => EntityType.CATEGORY;
     
     public Category()
     {

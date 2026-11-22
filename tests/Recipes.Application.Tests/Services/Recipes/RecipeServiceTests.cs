@@ -30,27 +30,27 @@ public class RecipeServiceTests
 
     private MudancaRegistrada ChangeLogRegistrado()
     {
-        var args = _changeLogService.ReceivedCalls()
-            .Single(call => call.GetMethodInfo().Name == nameof(IChangeLogService.RegisterChange))
-            .GetArguments();
+        var call = _changeLogService.ReceivedCalls()
+            .Single(call => call.GetMethodInfo().Name == nameof(IChangeLogService.RegisterChange));
+        var args = call.GetArguments();
 
         return new MudancaRegistrada(
-            (EntityType)args[0]!,
-            ((IChangeLogEntity)args[1]!).Uuid,
-            (ChangeLogChanges)args[2]!,
-            (string)args[3]!,
-            (JsonObject?)args[4],
-            (JsonObject?)args[5]);
+            call.GetMethodInfo().GetGenericArguments().Single(),
+            ((IChangeLogEntity)args[0]!).Uuid,
+            (ChangeLogChanges)args[1]!,
+            (string)args[2]!,
+            (JsonObject?)args[3],
+            (JsonObject?)args[4]);
     }
 
     private Task NaoRegistrouChangeLog()
     {
         return _changeLogService.DidNotReceiveWithAnyArgs()
-            .RegisterChange(default, default!, default, default!, default, default);
+            .RegisterChange<Recipe>(default!, default, default!, default, default);
     }
 
     private sealed record MudancaRegistrada(
-        EntityType EntityType,
+        Type EntityClass,
         Guid EntityUuid,
         ChangeLogChanges Change,
         string Description,
@@ -194,7 +194,7 @@ public class RecipeServiceTests
         var changeLog = ChangeLogRegistrado();
         var criada = (Recipe)_repository.ReceivedCalls().Single().GetArguments()[0]!;
         Assert.Equal(ChangeLogChanges.CREATE, changeLog.Change);
-        Assert.Equal(EntityType.RECIPE, changeLog.EntityType);
+        Assert.Equal(typeof(Recipe), changeLog.EntityClass);
         Assert.Equal(criada.Uuid, changeLog.EntityUuid);
         Assert.Equal("Recipe created", changeLog.Description);
         Assert.Null(changeLog.OldValue);

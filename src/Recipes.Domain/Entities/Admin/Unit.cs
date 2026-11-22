@@ -7,7 +7,7 @@ namespace Recipes.Domain.Entities.Admin;
 
 public class Unit : BaseEntity, IChangeLogEntity
 {
-    public const EntityType Type = EntityType.UNIT;
+    public static EntityType Type => EntityType.UNIT;
 
     public Unit()
     {

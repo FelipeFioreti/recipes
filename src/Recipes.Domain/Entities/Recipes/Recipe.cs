@@ -10,7 +10,7 @@ namespace Recipes.Domain.Entities.Recipes;
 
 public class Recipe : BaseEntity, IChangeLogEntity
 {
-    public const EntityType Type = EntityType.RECIPE;
+    public static EntityType Type => EntityType.RECIPE;
 
     public Recipe()
     {

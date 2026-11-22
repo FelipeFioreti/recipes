@@ -21,19 +21,18 @@ public class ChangeLogService(IChangeLogRepository changeLogRepository, ILogger<
         return changeLogs.Select(changeLog => changeLog.ToResponse());
     }
 
-    public async Task RegisterChange(
-        EntityType entityType,
-        IChangeLogEntity entity,
+    public async Task RegisterChange<TEntity>(
+        TEntity entity,
         ChangeLogChanges change,
         string description,
         JsonObject? oldValue,
-        JsonObject? newValue)
+        JsonObject? newValue) where TEntity : IChangeLogEntity
     {
         logger.LogDebug("RegisterChange()");
 
         ArgumentNullException.ThrowIfNull(entity);
 
-        var changeLog = ChangeLogBuilder.Build(entityType, entity.Uuid, change, description, oldValue, newValue);
+        var changeLog = ChangeLogBuilder.Build(TEntity.Type, entity.Uuid, change, description, oldValue, newValue);
 
         await changeLogRepository.Create(changeLog);
     }

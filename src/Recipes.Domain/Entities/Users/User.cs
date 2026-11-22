@@ -10,7 +10,7 @@ namespace Recipes.Domain.Entities.Users;
 
 public class User : BaseEntity, IChangeLogEntity
 {
-    public const EntityType Type = EntityType.USER;
+    public static EntityType Type => EntityType.USER;
 
     public User()
     {

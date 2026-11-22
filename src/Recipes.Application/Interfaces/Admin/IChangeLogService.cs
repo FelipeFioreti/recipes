@@ -9,11 +9,10 @@ public interface IChangeLogService
 {
     Task<IEnumerable<ChangeLogResponse>> GetByEntity(EntityType entityType, Guid entityUuid);
 
-    Task RegisterChange(
-        EntityType entityType,
-        IChangeLogEntity entity,
+    Task RegisterChange<TEntity>(
+        TEntity entity,
         ChangeLogChanges change,
         string description,
         JsonObject? oldValue,
-        JsonObject? newValue);
+        JsonObject? newValue) where TEntity : IChangeLogEntity;
 }

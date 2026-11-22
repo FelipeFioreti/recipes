@@ -67,7 +67,7 @@ public class ChangeLogServiceTests
         var oldValue = new JsonObject { ["Name"] = "Antigo" };
         var newValue = new JsonObject { ["Name"] = "Bolo" };
 
-        await _service.RegisterChange(Recipe.Type, recipe, ChangeLogChanges.UPDATE, "Recipe updated",
+        await _service.RegisterChange(recipe, ChangeLogChanges.UPDATE, "Recipe updated",
             oldValue, newValue);
 
         await _repository.Received(1).Create(Arg.Is<ChangeLog>(changeLog =>
