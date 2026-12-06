@@ -1,8 +1,10 @@
+using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
 using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
@@ -16,15 +18,18 @@ public class RecipeService(
     IUserContext userContext,
     ILogger<RecipeService> logger) : IRecipeService
 {
-    public async Task<IEnumerable<RecipeResponse>> GetAll(int page, int size)
+    public async Task<PagedResult<RecipeResponse>> GetAll(string? name, int page, int size)
     {
         logger.LogDebug("GetAll()");
 
-        var recipes = userContext.IsAdmin()
-            ? await recipeRepository.GetAll(page, size)
-            : await recipeRepository.GetAllForUser(userContext.GetUserId(), page, size);
+        page = Math.Max(page, 0);
+        size = Math.Clamp(size, 1, Pagination.MaxPageSize);
 
-        return recipes.Select(recipe => recipe.ToResponse());
+        var result = userContext.IsAdmin()
+            ? await recipeRepository.GetAll(name, page, size)
+            : await recipeRepository.GetAllForUser(userContext.GetUserId(), name, page, size);
+
+        return new PagedResult<RecipeResponse>(result.Items.Select(recipe => recipe.ToResponse()), result.Total);
     }
 
     public async Task<RecipeResponse?> GetById(int id)

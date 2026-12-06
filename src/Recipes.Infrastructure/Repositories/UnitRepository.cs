@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Interfaces.Recipes;
 using Recipes.Infrastructure.Data.Context;
@@ -9,14 +10,27 @@ public class UnitRepository(ApplicationDbContext context) : IUnitRepository
 {
     private readonly DbSet<Unit> _dbSet = context.Units;
 
-    public async Task<IEnumerable<Unit>> GetAll(int page = 0, int size = 10)
+    public async Task<PagedResult<Unit>> GetAll(string? name, int page, int size)
     {
-        return await _dbSet
+        IQueryable<Unit> query = _dbSet;
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var term = name.Trim().ToLower();
+            query = query.Where(unit => unit.Name.ToLower().Contains(term));
+        }
+
+        var total = await query.CountAsync();
+
+        var items = await query
             .AsNoTracking()
-            .OrderBy(unit => unit.Id)
+            .OrderByDescending(unit => unit.UpdatedAt)
+            .ThenByDescending(unit => unit.Id)
             .Skip(page * size)
             .Take(size)
             .ToListAsync();
+
+        return new PagedResult<Unit>(items, total);
     }
 
     public async Task<Unit?> GetById(int id)

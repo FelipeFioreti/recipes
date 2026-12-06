@@ -23,10 +23,14 @@ public class IngredientController(IIngredientService ingredientService) : Contro
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<IngredientResponse>>> GetAll([FromQuery] int page = 0,
-        [FromQuery] int size = 10)
+    public async Task<ActionResult<IEnumerable<IngredientResponse>>> GetAll([FromQuery] string? name,
+        [FromQuery] int page = 0, [FromQuery] int size = 10)
     {
-        return Ok(await ingredientService.GetAll(page, size));
+        var result = await ingredientService.GetAll(name, page, size);
+
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 
     [HttpPost]

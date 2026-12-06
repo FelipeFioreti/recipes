@@ -5,6 +5,7 @@ using Recipes.Application.DTOs.Recipes;
 using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Services.Recipes;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
@@ -61,25 +62,40 @@ public class RecipeServiceTests
     public async Task GetAll_QuandoAdmin_BuscaTodasAsReceitas()
     {
         _userContext.IsAdmin().Returns(true);
-        _repository.GetAll(1, 10).Returns([new Recipe()]);
+        _repository.GetAll(null, 1, 10).Returns(new PagedResult<Recipe>([new Recipe()], 11));
 
-        var resultado = await _service.GetAll(1, 10);
+        var resultado = await _service.GetAll(null, 1, 10);
 
-        Assert.Single(resultado);
-        await _repository.Received(1).GetAll(1, 10);
-        await _repository.DidNotReceiveWithAnyArgs().GetAllForUser(default, default, default);
+        Assert.Single(resultado.Items);
+        Assert.Equal(11, resultado.Total);
+        await _repository.Received(1).GetAll(null, 1, 10);
+        await _repository.DidNotReceiveWithAnyArgs().GetAllForUser(default, default, default, default);
     }
 
     [Fact]
     public async Task GetAll_QuandoNaoAdmin_RestringeAoUsuarioAutenticado()
     {
         _userContext.IsAdmin().Returns(false);
-        _repository.GetAllForUser(UserId, 1, 10).Returns([new Recipe()]);
+        _repository.GetAllForUser(UserId, "bolo", 1, 10).Returns(new PagedResult<Recipe>([new Recipe()], 1));
 
-        await _service.GetAll(1, 10);
+        await _service.GetAll("bolo", 1, 10);
 
-        await _repository.Received(1).GetAllForUser(UserId, 1, 10);
-        await _repository.DidNotReceiveWithAnyArgs().GetAll(default, default);
+        await _repository.Received(1).GetAllForUser(UserId, "bolo", 1, 10);
+        await _repository.DidNotReceiveWithAnyArgs().GetAll(default, default, default);
+    }
+
+    [Theory]
+    [InlineData(1000, 50)]
+    [InlineData(0, 1)]
+    [InlineData(20, 20)]
+    public async Task GetAll_LimitaOTamanhoDaPaginaEntre1E50(int sizePedido, int sizeEsperado)
+    {
+        _userContext.IsAdmin().Returns(true);
+        _repository.GetAll(null, 0, sizeEsperado).Returns(new PagedResult<Recipe>([], 0));
+
+        await _service.GetAll(null, 0, sizePedido);
+
+        await _repository.Received(1).GetAll(null, 0, sizeEsperado);
     }
 
     [Fact]

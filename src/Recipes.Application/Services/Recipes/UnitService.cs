@@ -1,6 +1,8 @@
+using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Interfaces.Recipes;
 
@@ -8,13 +10,16 @@ namespace Recipes.Application.Services.Recipes;
 
 public class UnitService(IUnitRepository unitRepository, ILogger<UnitService> logger) : IUnitService
 {
-    public async Task<IEnumerable<UnitResponse>> GetAll(int page, int size)
+    public async Task<PagedResult<UnitResponse>> GetAll(string? name, int page, int size)
     {
         logger.LogDebug("GetAll()");
 
-        var units = await unitRepository.GetAll(page, size);
+        page = Math.Max(page, 0);
+        size = Math.Clamp(size, 1, Pagination.MaxPageSize);
 
-        return units.Select(unit => unit.ToResponse());
+        var result = await unitRepository.GetAll(name, page, size);
+
+        return new PagedResult<UnitResponse>(result.Items.Select(unit => unit.ToResponse()), result.Total);
     }
 
     public async Task<UnitResponse?> GetById(int id)

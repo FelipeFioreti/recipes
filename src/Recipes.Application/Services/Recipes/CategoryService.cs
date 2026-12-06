@@ -1,6 +1,8 @@
+using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 
@@ -9,13 +11,16 @@ namespace Recipes.Application.Services.Recipes;
 public class CategoryService(ICategoryRepository categoryRepository, ILogger<CategoryService> logger)
     : ICategoryService
 {
-    public async Task<IEnumerable<CategoryResponse>> GetAll(int page, int size)
+    public async Task<PagedResult<CategoryResponse>> GetAll(string? name, int page, int size)
     {
         logger.LogDebug("GetAll()");
 
-        var categories = await categoryRepository.GetAll(page, size);
+        page = Math.Max(page, 0);
+        size = Math.Clamp(size, 1, Pagination.MaxPageSize);
 
-        return categories.Select(category => category.ToResponse());
+        var result = await categoryRepository.GetAll(name, page, size);
+
+        return new PagedResult<CategoryResponse>(result.Items.Select(category => category.ToResponse()), result.Total);
     }
 
     public async Task<CategoryResponse?> GetById(int id)

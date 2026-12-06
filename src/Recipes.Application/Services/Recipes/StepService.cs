@@ -1,7 +1,9 @@
+using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 
@@ -13,15 +15,18 @@ public class StepService(
     IUserContext userContext,
     ILogger<StepService> logger) : IStepService
 {
-    public async Task<IEnumerable<StepResponse>> GetAll(int page, int size)
+    public async Task<PagedResult<StepResponse>> GetAll(int page, int size)
     {
         logger.LogDebug("GetAll()");
 
-        var steps = userContext.IsAdmin()
+        page = Math.Max(page, 0);
+        size = Math.Clamp(size, 1, Pagination.MaxPageSize);
+
+        var result = userContext.IsAdmin()
             ? await stepRepository.GetAll(page, size)
             : await stepRepository.GetAllForUser(userContext.GetUserId(), page, size);
 
-        return steps.Select(step => step.ToResponse());
+        return new PagedResult<StepResponse>(result.Items.Select(step => step.ToResponse()), result.Total);
     }
 
     public async Task<StepResponse?> GetById(int id)
