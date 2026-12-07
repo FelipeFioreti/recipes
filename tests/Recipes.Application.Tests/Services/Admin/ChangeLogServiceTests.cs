@@ -1,10 +1,13 @@
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Services.Admin;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
+using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Admin;
 
 namespace Recipes.Application.Tests.Services.Admin;
@@ -15,10 +18,11 @@ public class ChangeLogServiceTests
 
     private readonly IChangeLogRepository _repository = Substitute.For<IChangeLogRepository>();
     private readonly ChangeLogService _service;
+    private readonly IUserContext _userContext = Substitute.For<IUserContext>();
 
     public ChangeLogServiceTests()
     {
-        _service = new ChangeLogService(_repository, NullLogger<ChangeLogService>.Instance);
+        _service = new ChangeLogService(_repository, _userContext, NullLogger<ChangeLogService>.Instance);
     }
 
     [Fact]
@@ -36,10 +40,11 @@ public class ChangeLogServiceTests
     {
         var oldValue = new JsonObject { ["Name"] = "Doces" };
         var newValue = new JsonObject { ["Name"] = "Sobremesas" };
+        var user = new User("Felipe", "felipe@exemplo.com", "hash");
         _repository.GetByEntity(EntityType.CATEGORY, EntityUuid)
             .Returns([
                 new ChangeLog(EntityUuid, EntityType.CATEGORY, ChangeLogChanges.UPDATE, "Category updated",
-                    oldValue, newValue)
+                    oldValue, newValue, 7) { User = user }
             ]);
 
         var response = Assert.Single(await _service.GetByEntity(EntityType.CATEGORY, EntityUuid));
@@ -50,6 +55,24 @@ public class ChangeLogServiceTests
         Assert.Equal("Category updated", response.Description);
         Assert.Equal("Doces", response.OldValue?["Name"]?.GetValue<string>());
         Assert.Equal("Sobremesas", response.NewValue?["Name"]?.GetValue<string>());
+        Assert.Equal(7, response.UserId);
+        Assert.Equal("Felipe", response.User?.Name);
+        Assert.False(JsonSerializer.SerializeToNode(response.User)!.AsObject().ContainsKey("Email"));
+    }
+
+    [Fact]
+    public async Task GetByEntity_QuandoAlteracaoFoiSemLogin_RetornaUserNulo()
+    {
+        _repository.GetByEntity(EntityType.USER, EntityUuid)
+            .Returns([
+                new ChangeLog(EntityUuid, EntityType.USER, ChangeLogChanges.CREATE, "User created",
+                    null, new JsonObject { ["Name"] = "Felipe" }, null)
+            ]);
+
+        var response = Assert.Single(await _service.GetByEntity(EntityType.USER, EntityUuid));
+
+        Assert.Null(response.UserId);
+        Assert.Null(response.User);
     }
 
     [Fact]
@@ -66,6 +89,7 @@ public class ChangeLogServiceTests
         var recipe = new Recipe("Bolo", "d", 1, 7, [], []);
         var oldValue = new JsonObject { ["Name"] = "Antigo" };
         var newValue = new JsonObject { ["Name"] = "Bolo" };
+        _userContext.GetUserIdOrNull().Returns(7);
 
         await _service.RegisterChange(recipe, ChangeLogChanges.UPDATE, "Recipe updated",
             oldValue, newValue);
@@ -76,6 +100,19 @@ public class ChangeLogServiceTests
             changeLog.Change == ChangeLogChanges.UPDATE &&
             changeLog.Description == "Recipe updated" &&
             changeLog.OldValue == oldValue &&
-            changeLog.NewValue == newValue));
+            changeLog.NewValue == newValue &&
+            changeLog.UserId == 7));
+    }
+
+    [Fact]
+    public async Task RegisterChange_SemUsuarioAutenticado_GravaUserIdNulo()
+    {
+        var category = new Category("Doces");
+        _userContext.GetUserIdOrNull().Returns((int?)null);
+
+        await _service.RegisterChange(category, ChangeLogChanges.CREATE, "Category created",
+            null, new JsonObject { ["Name"] = "Doces" });
+
+        await _repository.Received(1).Create(Arg.Is<ChangeLog>(changeLog => changeLog.UserId == null));
     }
 }

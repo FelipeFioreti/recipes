@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using Recipes.Application.DTOs.Admin;
 using Recipes.Application.Interfaces.Admin;
+using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Mappings;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
@@ -9,8 +10,10 @@ using Recipes.Domain.Interfaces.Admin;
 
 namespace Recipes.Application.Services.Admin;
 
-public class ChangeLogService(IChangeLogRepository changeLogRepository, ILogger<ChangeLogService> logger)
-    : IChangeLogService
+public class ChangeLogService(
+    IChangeLogRepository changeLogRepository,
+    IUserContext userContext,
+    ILogger<ChangeLogService> logger) : IChangeLogService
 {
     public async Task<IEnumerable<ChangeLogResponse>> GetByEntity(EntityType entityType, Guid entityUuid)
     {
@@ -32,7 +35,8 @@ public class ChangeLogService(IChangeLogRepository changeLogRepository, ILogger<
 
         ArgumentNullException.ThrowIfNull(entity);
 
-        var changeLog = ChangeLogBuilder.Build(TEntity.Type, entity.Uuid, change, description, oldValue, newValue);
+        var changeLog = ChangeLogBuilder.Build(TEntity.Type, entity.Uuid, change, description, oldValue, newValue,
+            userContext.GetUserIdOrNull());
 
         await changeLogRepository.Create(changeLog);
     }

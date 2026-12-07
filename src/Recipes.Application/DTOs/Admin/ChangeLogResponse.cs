@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Recipes.Application.DTOs.Users;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 
@@ -15,6 +16,10 @@ public record ChangeLogResponse
         Description = changeLog.Description;
         OldValue = changeLog.OldValue;
         NewValue = changeLog.NewValue;
+        UserId = changeLog.UserId;
+        User = changeLog.User is null
+            ? null
+            : new UserSummaryResponse(changeLog.User);
         CreatedAt = changeLog.CreatedAt;
     }
 
@@ -25,5 +30,7 @@ public record ChangeLogResponse
     public string Description { get; init; } = string.Empty;
     public JsonObject? OldValue { get; init; }
     public JsonObject? NewValue { get; init; }
+    public int? UserId { get; init; }
+    public UserSummaryResponse? User { get; init; }
     public DateTime CreatedAt { get; init; }
 }

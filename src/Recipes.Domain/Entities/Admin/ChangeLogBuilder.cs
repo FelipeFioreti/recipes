@@ -19,9 +19,10 @@ public static class ChangeLogBuilder
         ChangeLogChanges change,
         string description,
         JsonObject? oldValue,
-        JsonObject? newValue)
+        JsonObject? newValue,
+        int? userId)
     {
-        return new ChangeLog(entityUuid, entityType, change, description, oldValue, newValue);
+        return new ChangeLog(entityUuid, entityType, change, description, oldValue, newValue, userId);
     }
 
     public static JsonObject ToJsonObject(BaseEntity entity)

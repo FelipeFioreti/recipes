@@ -28,6 +28,10 @@ public class ChangeLogConfiguration : BaseEntityConfiguration<ChangeLog>
         builder.Property(e => e.NewValue)
             .HasColumnType("jsonb");
 
+        builder.HasOne(e => e.User)
+            .WithMany()
+            .HasForeignKey(e => e.UserId);
+
         builder.HasIndex(e => new { e.EntityType, e.EntityUuid });
     }
 }

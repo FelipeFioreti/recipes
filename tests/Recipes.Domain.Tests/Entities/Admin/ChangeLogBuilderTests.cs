@@ -17,7 +17,7 @@ public class ChangeLogBuilderTests
         var newValue = new JsonObject { ["Name"] = "Novo" };
 
         var changeLog = ChangeLogBuilder.Build(Recipe.Type, entityUuid, ChangeLogChanges.UPDATE,
-            "Recipe updated", oldValue, newValue);
+            "Recipe updated", oldValue, newValue, 7);
 
         Assert.Equal(EntityType.RECIPE, changeLog.EntityType);
         Assert.Equal(entityUuid, changeLog.EntityUuid);
@@ -25,6 +25,7 @@ public class ChangeLogBuilderTests
         Assert.Equal("Recipe updated", changeLog.Description);
         Assert.Same(oldValue, changeLog.OldValue);
         Assert.Same(newValue, changeLog.NewValue);
+        Assert.Equal(7, changeLog.UserId);
     }
 
     [Fact]

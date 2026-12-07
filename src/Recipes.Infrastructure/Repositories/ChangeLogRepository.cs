@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Interfaces.Admin;
+using Recipes.Infrastructure.Data.Constants;
 using Recipes.Infrastructure.Data.Context;
 
 namespace Recipes.Infrastructure.Repositories;
@@ -14,6 +15,8 @@ public class ChangeLogRepository(ApplicationDbContext context) : IChangeLogRepos
     {
         return await _dbSet
             .AsNoTracking()
+            .IgnoreQueryFilters([QueryFilters.SoftDelete])
+            .Include(changeLog => changeLog.User)
             .Where(changeLog => changeLog.EntityType == entityType && changeLog.EntityUuid == entityUuid)
             .OrderByDescending(changeLog => changeLog.CreatedAt)
             .ThenByDescending(changeLog => changeLog.Id)

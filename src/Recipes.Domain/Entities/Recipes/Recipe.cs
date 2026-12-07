@@ -55,8 +55,6 @@ public class Recipe : BaseEntity, IChangeLogEntity
 
     [JsonIgnore] [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
-    /// <paramref name="ingredients"/> e <paramref name="steps"/> nulos deixam a colecao correspondente
-    /// intocada; uma lista (mesmo vazia) substitui por completo, desativando quem nao aparecer nela.
     public void Update(
         string name,
         string description,

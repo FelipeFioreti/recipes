@@ -1,6 +1,7 @@
 ﻿using System.Text.Json.Nodes;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
+using Recipes.Domain.Entities.Users;
 
 namespace Recipes.Domain.Entities.Admin;
 
@@ -16,7 +17,8 @@ public class ChangeLog : BaseEntity
         ChangeLogChanges change,
         string description,
         JsonObject? oldValue,
-        JsonObject? newValue)
+        JsonObject? newValue,
+        int? userId)
     {
         EntityUuid = entityUuid;
         EntityType = entityType;
@@ -24,6 +26,7 @@ public class ChangeLog : BaseEntity
         Description = description;
         OldValue = oldValue;
         NewValue = newValue;
+        UserId = userId;
     }
 
     public Guid EntityUuid { get; private set; }
@@ -37,4 +40,8 @@ public class ChangeLog : BaseEntity
     public JsonObject? OldValue { get; private set; }
 
     public JsonObject? NewValue { get; private set; }
+
+    public int? UserId { get; private set; }
+
+    public User? User { get; init; }
 }
