@@ -1,7 +1,10 @@
 using Recipes.Application.DTOs.Users;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Users;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Entities.Admin;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Users;
 
@@ -9,6 +12,7 @@ namespace Recipes.Application.Services.Users;
 
 public class UserService(
     IUserRepository userRepository,
+    IChangeLogService changeLogService,
     IUserContext userContext,
     IPasswordService passwordService,
     ILogger<UserService> logger) : IUserService
@@ -45,11 +49,19 @@ public class UserService(
         if (await userRepository.GetById(request.Id) is not { } existingUser)
             return null;
 
+        var oldValue = ChangeLogBuilder.ToJsonObject(existingUser);
+
         existingUser.Update(request.Name);
 
         var updatedUser = await userRepository.Update(existingUser);
 
-        return updatedUser == null ? null : updatedUser.ToResponse();
+        if (updatedUser == null)
+            return null;
+
+        await changeLogService.RegisterChange(updatedUser, ChangeLogChanges.UPDATE, "User updated",
+            oldValue, ChangeLogBuilder.ToJsonObject(updatedUser));
+
+        return updatedUser.ToResponse();
     }
 
     public async Task<bool> Disable(int id)
@@ -61,8 +73,13 @@ public class UserService(
         if (user == null)
             return false;
 
+        var oldValue = ChangeLogBuilder.ToJsonObject(user);
+
         user.Disable();
         await userRepository.Update(user);
+
+        await changeLogService.RegisterChange(user, ChangeLogChanges.DELETE, "User deleted",
+            oldValue, ChangeLogBuilder.ToJsonObject(user));
 
         return true;
     }
@@ -74,6 +91,12 @@ public class UserService(
         var user = await userRepository.Create(
             new User(request.Name, request.Email.ToLower(), passwordService.HashPassword(request.Password)));
 
-        return user == null ? null : user.ToResponse();
+        if (user == null)
+            return null;
+
+        await changeLogService.RegisterChange(user, ChangeLogChanges.CREATE, "User created",
+            null, ChangeLogBuilder.ToJsonObject(user));
+
+        return user.ToResponse();
     }
 }

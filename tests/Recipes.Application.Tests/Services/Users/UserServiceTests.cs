@@ -1,8 +1,11 @@
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Recipes.Application.DTOs.Users;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Services.Users;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Users;
 
@@ -12,6 +15,7 @@ public class UserServiceTests
 {
     private const int UserId = 7;
 
+    private readonly IChangeLogService _changeLogService = Substitute.For<IChangeLogService>();
     private readonly IPasswordService _passwordService = Substitute.For<IPasswordService>();
     private readonly IUserRepository _repository = Substitute.For<IUserRepository>();
     private readonly UserService _service;
@@ -20,7 +24,7 @@ public class UserServiceTests
     public UserServiceTests()
     {
         _userContext.GetUserId().Returns(UserId);
-        _service = new UserService(_repository, _userContext, _passwordService,
+        _service = new UserService(_repository, _changeLogService, _userContext, _passwordService,
             NullLogger<UserService>.Instance);
     }
 
@@ -102,6 +106,94 @@ public class UserServiceTests
         Assert.True(await _service.Disable(3));
         Assert.NotNull(usuario.DeletedAt);
         await _repository.Received(1).Update(usuario);
+    }
+
+    [Fact]
+    public async Task Create_RegistraChangeLogDeCriacaoSemOHashDaSenha()
+    {
+        _passwordService.HashPassword(Arg.Any<string>()).Returns("hash");
+        _repository.Create(Arg.Any<User>()).Returns(callInfo => callInfo.Arg<User>());
+
+        await _service.Create(new CreateUserRequest("Felipe", "felipe@exemplo.com", "senha123"));
+
+        var criado = UsuarioCriado();
+        await _changeLogService.Received(1).RegisterChange(
+            criado,
+            ChangeLogChanges.CREATE,
+            "User created",
+            Arg.Is<JsonObject?>(oldValue => oldValue == null),
+            Arg.Is<JsonObject?>(newValue =>
+                newValue!["Email"]!.GetValue<string>() == "felipe@exemplo.com" &&
+                !newValue.ContainsKey("PasswordHash")));
+    }
+
+    [Fact]
+    public async Task Create_QuandoRepositorioNaoPersiste_NaoRegistraChangeLog()
+    {
+        _passwordService.HashPassword(Arg.Any<string>()).Returns("hash");
+        _repository.Create(Arg.Any<User>()).Returns((User?)null);
+
+        await _service.Create(new CreateUserRequest("Felipe", "f@e.com", "senha123"));
+
+        await NaoRegistrouChangeLog();
+    }
+
+    [Fact]
+    public async Task Update_RegistraChangeLogComEstadoAntesEDepois()
+    {
+        var existente = new User("Felipe", "felipe@exemplo.com", "hash");
+        _repository.GetById(3).Returns(existente);
+        _repository.Update(Arg.Any<User>()).Returns(callInfo => callInfo.Arg<User>());
+
+        await _service.Update(new UpdateUserRequest { Id = 3, Name = "Felipe Fioreti" });
+
+        await _changeLogService.Received(1).RegisterChange(
+            existente,
+            ChangeLogChanges.UPDATE,
+            "User updated",
+            Arg.Is<JsonObject?>(oldValue => oldValue!["Name"]!.GetValue<string>() == "Felipe"),
+            Arg.Is<JsonObject?>(newValue => newValue!["Name"]!.GetValue<string>() == "Felipe Fioreti"));
+    }
+
+    [Fact]
+    public async Task Update_QuandoUsuarioNaoExiste_NaoRegistraChangeLog()
+    {
+        _repository.GetById(3).Returns((User?)null);
+
+        await _service.Update(new UpdateUserRequest { Id = 3, Name = "Novo" });
+
+        await NaoRegistrouChangeLog();
+    }
+
+    [Fact]
+    public async Task Disable_RegistraChangeLogDeExclusao()
+    {
+        var usuario = new User("Felipe", "f@e.com", "hash");
+        _repository.GetById(3).Returns(usuario);
+
+        await _service.Disable(3);
+
+        await _changeLogService.Received(1).RegisterChange(
+            usuario,
+            ChangeLogChanges.DELETE,
+            "User deleted",
+            Arg.Is<JsonObject?>(oldValue => oldValue!["DeletedAt"] == null),
+            Arg.Is<JsonObject?>(newValue => newValue!["DeletedAt"] != null));
+    }
+
+    [Fact]
+    public async Task Disable_QuandoNaoEncontra_NaoRegistraChangeLog()
+    {
+        _repository.GetById(3).Returns((User?)null);
+
+        Assert.False(await _service.Disable(3));
+        await NaoRegistrouChangeLog();
+    }
+
+    private Task NaoRegistrouChangeLog()
+    {
+        return _changeLogService.DidNotReceiveWithAnyArgs()
+            .RegisterChange<User>(default!, default, default!, default, default);
     }
 
     private User UsuarioCriado()
