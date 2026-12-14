@@ -45,20 +45,22 @@ O registro no container fica no projeto dono do servico, nao no host: `AddApplic
 
 ### Com Docker (recomendado)
 
-O `docker-compose.dev.yml` sobe migrations, API e frontend com hot reload. Requer o
+O `docker-compose.dev.yml` sobe Postgres, migrations, API e frontend com hot reload. Requer o
 [`chefarchive-web`](https://github.com/FelipeFioreti/chefarchive-web) clonado ao lado deste repositorio
 (`../chefarchive-web`).
 
 Toda a configuracao de dev da API (connection string, `AppSettings:Secret`) fica em
 `src/Recipes.Api/appsettings.Development.json`, que esta no `.gitignore` e e montado nos containers da API
-e das migrations. Crie o arquivo a partir do exemplo versionado e preencha:
+e das migrations. Crie o arquivo a partir do exemplo versionado e preencha o `AppSettings:Secret`:
 
 ```bash
 cp src/Recipes.Api/appsettings.Development.example.json src/Recipes.Api/appsettings.Development.json
 ```
 
-O compose nao sobe banco: use a connection string de um banco de desenvolvimento. As migrations sao
-aplicadas nele a cada subida.
+O banco e um Postgres local (servico `db`, imagem `postgres:17`). O exemplo ja traz a connection string
+dele, com `Host=db`: `db` e o nome do servico na rede do Docker, entao essa connection string so funciona
+de dentro dos containers. As migrations sao aplicadas a cada subida, e os dados ficam no volume
+`chefarchive-dev_db-data` entre uma subida e outra.
 
 ```bash
 docker compose -f docker-compose.dev.yml up --build
@@ -68,6 +70,19 @@ docker compose -f docker-compose.dev.yml up --build
 |---|---|
 | Frontend (`ng serve`) | http://localhost:4200 |
 | API (`dotnet watch`) | http://localhost:5184 |
+| Postgres | `localhost:5432`, banco `recipes`, usuario/senha `postgres`/`postgres` |
+
+Consultar o banco pelo `psql` do container:
+
+```bash
+docker compose -f docker-compose.dev.yml exec db psql -U postgres -d recipes
+```
+
+Comecar com o banco zerado (apaga so o volume do banco; as migrations recriam tudo na proxima subida):
+
+```bash
+docker compose -f docker-compose.dev.yml rm -sf db migration && docker volume rm chefarchive-dev_db-data
+```
 
 Alteracoes em `.cs`/`.ts` recarregam sozinhas. Migrations novas exigem rodar o servico de novo:
 `docker compose -f docker-compose.dev.yml up --build migration`. Mudou o `package-lock.json` do frontend?
@@ -86,6 +101,11 @@ dotnet user-secrets set "AppSettings:Secret" "<segredo com pelo menos 32 caracte
 ```bash
 dotnet run --project src/Recipes.Api --launch-profile http
 ```
+
+Com `Host=localhost`, essa connection string aponta para o Postgres do `docker-compose.dev.yml` (servico
+`db`, publicado em `localhost:5432`). Em Development os user secrets tem prioridade sobre o
+`appsettings.Development.json`, entao o `Host=db` dele nao atrapalha quem roda fora do Docker; o mesmo vale
+para os comandos do `dotnet ef` rodados na maquina.
 
 O perfil `http` sobe em `http://localhost:5184`, que e o alvo do `proxy.conf.json` do frontend
 ([`chefarchive-web`](https://github.com/FelipeFioreti/chefarchive-web)) e do `environment.development.ts`.
@@ -123,6 +143,72 @@ dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-p
 
 ```bash
 dotnet ef database update --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+### Regra: nunca editar migrations a mao
+
+Tudo em `src/Recipes.Infrastructure/Migrations/` e gerado pelo `dotnet ef`:
+
+- `<timestamp>_<Nome>.cs`: o `Up`/`Down` da migration;
+- `<timestamp>_<Nome>.Designer.cs`: os metadados da migration;
+- `ApplicationDbContextModelSnapshot.cs`: o retrato do modelo depois da ultima migration. O EF compara o
+  modelo atual com ele para decidir o que entra na proxima migration.
+
+Nenhum desses arquivos e editado manualmente. Revisar o `.cs` gerado (conferir o `Up`/`Down`, se nada
+foi removido sem querer) e esperado; alterar, nao. Se a migration nao sair como deveria, o ajuste e no
+modelo (entidade, `IEntityTypeConfiguration`, `BaseEntityConfiguration`), e a migration e gerada de
+novo. A migration e o snapshot vao sempre juntos no mesmo commit da mudanca de modelo.
+
+Casos que so se resolvem editando a migration (SQL customizado, migracao de dados) devem ser
+combinados antes.
+
+### Alterando uma migration com o `dotnet ef`
+
+**Nova mudanca de modelo:** altere o modelo e gere a migration (nome em PascalCase descrevendo a
+mudanca, ex.: `AddChangeLog`):
+
+```bash
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A ultima migration saiu errada e ainda nao foi commitada nem aplicada em nenhum banco:** remova,
+ajuste o modelo e gere de novo. O `remove` apaga os arquivos da migration e restaura o snapshot.
+
+```bash
+dotnet ef migrations remove --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A ultima migration ja foi aplicada no seu banco local, mas nao foi commitada:** desfaca no banco
+voltando para a migration anterior, depois remova e gere de novo.
+
+```bash
+dotnet ef database update <MigrationAnterior> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations remove --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+dotnet ef migrations add <Nome> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**A migration ja foi commitada (ou aplicada em outro ambiente):** nao remova nem altere. Ajuste o
+modelo e gere uma migration nova que corrige a anterior:
+
+```bash
+dotnet ef migrations add <NomeDaCorrecao> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+```
+
+**Comandos de apoio:**
+
+```bash
+# O modelo tem mudancas que ainda nao viraram migration?
+dotnet ef migrations has-pending-model-changes --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Lista as migrations e quais ja foram aplicadas no banco configurado
+dotnet ef migrations list --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Gera o SQL de um intervalo de migrations, para revisar antes de aplicar
+dotnet ef migrations script <De> <Ate> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
+
+# Volta o banco para uma migration especifica (0 desfaz todas)
+dotnet ef database update <Migration> --project src/Recipes.Infrastructure --startup-project src/Recipes.Api
 ```
 
 ## Docker

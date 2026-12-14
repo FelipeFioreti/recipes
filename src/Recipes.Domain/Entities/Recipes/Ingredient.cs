@@ -1,11 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
 
 namespace Recipes.Domain.Entities.Recipes;
 
-[Table("Ingredients")]
 public class Ingredient : BaseEntity
 {
     public Ingredient()
@@ -28,14 +26,14 @@ public class Ingredient : BaseEntity
     }
 
     public int RecipeId { get; set; }
-    public Recipe Recipe { get; set; } = null!;
+    [JsonIgnore] public Recipe Recipe { get; set; } = null!;
 
-    [MaxLength(255)] [Required] public string Name { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     public decimal Quantity { get; set; }
 
     public int UnitId { get; set; }
-    public Unit Unit { get; set; } = null!;
+    [JsonIgnore] public Unit Unit { get; set; } = null!;
 
     public void Update(string name, decimal quantity, int unitId)
     {

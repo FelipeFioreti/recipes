@@ -1,26 +1,47 @@
-# Ambiente de desenvolvimento local: migrations + API + frontend, com hot reload.
+# Ambiente de desenvolvimento local: Postgres + migrations + API + frontend, com hot reload.
 # Nao e usado em producao (ver deploy/docker-compose.yml e chefarchive-infra).
 #
 # Requer o repositorio chefarchive-web clonado ao lado deste (../chefarchive-web) e
 # src/Recipes.Api/appsettings.Development.json (copie de appsettings.Development.example.json).
-# O banco e a connection string desse arquivo; as migrations sao aplicadas nele a cada subida.
+# O banco e o Postgres local do servico db: a connection string desse arquivo deve usar Host=db.
+# As migrations sao aplicadas nele a cada subida.
 #
 #   docker compose -f docker-compose.dev.yml up --build
 #
-# Frontend: http://localhost:4200 | API: http://localhost:5184
+# Frontend: http://localhost:4200 | API: http://localhost:5184 | Postgres: localhost:5432
 
 name: chefarchive-dev
 
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: recipes
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d recipes"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
   migration:
     build:
       context: .
       dockerfile: src/Recipes.Api/Dockerfile.migrations
+    pull_policy: build
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       AppSettings__Secret: migration-only-placeholder-secret-0123456789
     volumes:
       - ./src/Recipes.Api/appsettings.Development.json:/src/src/Recipes.Api/appsettings.Development.json:ro
+    depends_on:
+      db:
+        condition: service_healthy
 
   api:
     image: mcr.microsoft.com/dotnet/sdk:10.0
@@ -58,6 +79,7 @@ services:
       - api
 
 volumes:
+  db-data:
   api-artifacts:
   nuget-cache:
   web-node-modules:

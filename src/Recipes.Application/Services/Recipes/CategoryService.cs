@@ -1,21 +1,31 @@
+using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
+using Recipes.Domain.Common;
+using Recipes.Domain.Entities.Admin;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 
 namespace Recipes.Application.Services.Recipes;
 
-public class CategoryService(ICategoryRepository categoryRepository, ILogger<CategoryService> logger)
-    : ICategoryService
+public class CategoryService(
+    ICategoryRepository categoryRepository,
+    IChangeLogService changeLogService,
+    ILogger<CategoryService> logger) : ICategoryService
 {
-    public async Task<IEnumerable<CategoryResponse>> GetAll(int page, int size)
+    public async Task<PagedResult<CategoryResponse>> GetAll(string? name, int page, int size)
     {
         logger.LogDebug("GetAll()");
 
-        var categories = await categoryRepository.GetAll(page, size);
+        page = Math.Max(page, 0);
+        size = Math.Clamp(size, 1, Pagination.MaxPageSize);
 
-        return categories.Select(category => category.ToResponse());
+        var result = await categoryRepository.GetAll(name, page, size);
+
+        return new PagedResult<CategoryResponse>(result.Items.Select(category => category.ToResponse()), result.Total);
     }
 
     public async Task<CategoryResponse?> GetById(int id)
@@ -24,7 +34,7 @@ public class CategoryService(ICategoryRepository categoryRepository, ILogger<Cat
 
         var category = await categoryRepository.GetById(id);
 
-        return category == null ? null : category.ToResponse();
+        return category?.ToResponse();
     }
 
     public async Task<CategoryResponse?> Create(CreateCategoryRequest request)
@@ -33,7 +43,13 @@ public class CategoryService(ICategoryRepository categoryRepository, ILogger<Cat
 
         var category = await categoryRepository.Create(new Category(request.Name));
 
-        return category == null ? null : category.ToResponse();
+        if (category == null)
+            return null;
+
+        await changeLogService.RegisterChange(category, ChangeLogChanges.CREATE, "Category created",
+            null, ChangeLogBuilder.ToJsonObject(category));
+
+        return category.ToResponse();
     }
 
     public async Task<CategoryResponse?> Update(UpdateCategoryRequest request)
@@ -43,11 +59,19 @@ public class CategoryService(ICategoryRepository categoryRepository, ILogger<Cat
         if (await categoryRepository.GetById(request.Id) is not { } existingCategory)
             return null;
 
+        var oldValue = ChangeLogBuilder.ToJsonObject(existingCategory);
+
         existingCategory.Update(request.Name);
 
         var updatedCategory = await categoryRepository.Update(existingCategory);
 
-        return updatedCategory == null ? null : updatedCategory.ToResponse();
+        if (updatedCategory == null)
+            return null;
+
+        await changeLogService.RegisterChange(updatedCategory, ChangeLogChanges.UPDATE, "Category updated",
+            oldValue, ChangeLogBuilder.ToJsonObject(updatedCategory));
+
+        return updatedCategory.ToResponse();
     }
 
     public async Task<bool> Disable(int id)
@@ -57,8 +81,13 @@ public class CategoryService(ICategoryRepository categoryRepository, ILogger<Cat
         if (await categoryRepository.GetById(id) is not { } category)
             return false;
 
+        var oldValue = ChangeLogBuilder.ToJsonObject(category);
+
         category.Disable();
         await categoryRepository.Update(category);
+
+        await changeLogService.RegisterChange(category, ChangeLogChanges.DELETE, "Category deleted",
+            oldValue, ChangeLogBuilder.ToJsonObject(category));
 
         return true;
     }

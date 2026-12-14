@@ -1,14 +1,15 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Base;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Recipes;
 
 namespace Recipes.Domain.Entities.Recipes;
 
-[Table("Recipes")]
-public class Recipe : BaseEntity
+public class Recipe : BaseEntity, IChangeLogEntity
 {
+    public static EntityType Type => EntityType.RECIPE;
+
     public Recipe()
     {
     }
@@ -40,18 +41,16 @@ public class Recipe : BaseEntity
         }).ToList();
     }
 
-    [MaxLength(255)] [Required] public string Name { get; private set; } = string.Empty;
-    [MaxLength(2000)] public string Description { get; private set; } = string.Empty;
-    [ForeignKey("Category")] [Required] public int CategoryId { get; private set; }
-    [ForeignKey("User")] [Required] public int UserId { get; private set; }
-    public User User { get; init; } = null!;
-    public Category? Category { get; init; } = null!;
+    public string Name { get; private set; } = string.Empty;
+    public string Description { get; private set; } = string.Empty;
+    public int CategoryId { get; private set; }
+    public int UserId { get; private set; }
+    [JsonIgnore] public User User { get; init; } = null!;
+    [JsonIgnore] public Category? Category { get; init; } = null!;
 
     public ICollection<Ingredient> Ingredients { get; init; } = [];
     public ICollection<Step> Steps { get; init; } = [];
 
-    /// <paramref name="ingredients"/> e <paramref name="steps"/> nulos deixam a colecao correspondente
-    /// intocada; uma lista (mesmo vazia) substitui por completo, desativando quem nao aparecer nela.
     public void Update(
         string name,
         string description,

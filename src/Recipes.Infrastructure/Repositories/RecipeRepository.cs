@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 using Recipes.Infrastructure.Data.Context;
@@ -9,35 +10,14 @@ public class RecipeRepository(ApplicationDbContext context) : IRecipeRepository
 {
     private readonly DbSet<Recipe> _dbSet = context.Recipes;
 
-    public async Task<IEnumerable<Recipe>> GetAll(int page = 0, int size = 10)
+    public async Task<PagedResult<Recipe>> GetAll(string? name, int page, int size)
     {
-        return await _dbSet
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(recipe => recipe.Category)
-            .Include(recipe => recipe.Ingredients)
-            .ThenInclude(ingredient => ingredient.Unit)
-            .Include(recipe => recipe.Steps)
-            .OrderBy(x => x.Id)
-            .Skip(page * size)
-            .Take(size)
-            .ToListAsync();
+        return await GetPage(_dbSet, name, page, size);
     }
 
-    public async Task<IEnumerable<Recipe>> GetAllForUser(int userId, int page = 1, int size = 10)
+    public async Task<PagedResult<Recipe>> GetAllForUser(int userId, string? name, int page, int size)
     {
-        return await _dbSet
-            .AsNoTracking()
-            .AsSplitQuery()
-            .Include(recipe => recipe.Category)
-            .Include(recipe => recipe.Ingredients)
-            .ThenInclude(ingredient => ingredient.Unit)
-            .Include(recipe => recipe.Steps)
-            .Where(recipe => recipe.UserId == userId)
-            .OrderBy(x => x.Id)
-            .Skip(page * size)
-            .Take(size)
-            .ToListAsync();
+        return await GetPage(_dbSet.Where(recipe => recipe.UserId == userId), name, page, size);
     }
 
     public async Task<Recipe?> GetByIdForUser(int id, int userId, bool tracked = false)
@@ -72,6 +52,33 @@ public class RecipeRepository(ApplicationDbContext context) : IRecipeRepository
     public async Task<bool> CanAccessRecipe(int recipeId, int userId)
     {
         return await _dbSet.AnyAsync(recipe => recipe.Id == recipeId && recipe.UserId == userId);
+    }
+
+    private static async Task<PagedResult<Recipe>> GetPage(IQueryable<Recipe> query, string? name, int page, int size)
+    {
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var term = name.Trim().ToLower();
+            query = query.Where(recipe =>
+                EF.Functions.Unaccent(recipe.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
+        }
+
+        var total = await query.CountAsync();
+
+        var items = await query
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(recipe => recipe.Category)
+            .Include(recipe => recipe.Ingredients)
+            .ThenInclude(ingredient => ingredient.Unit)
+            .Include(recipe => recipe.Steps)
+            .OrderByDescending(recipe => recipe.UpdatedAt)
+            .ThenByDescending(recipe => recipe.Id)
+            .Skip(page * size)
+            .Take(size)
+            .ToListAsync();
+
+        return new PagedResult<Recipe>(items, total);
     }
 
     private IQueryable<Recipe> SelectRecipe(bool tracked)

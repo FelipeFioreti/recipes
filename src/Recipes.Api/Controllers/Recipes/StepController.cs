@@ -26,7 +26,11 @@ public class StepController(IStepService stepService) : ControllerBase
     public async Task<ActionResult<IEnumerable<StepResponse>>> GetAll([FromQuery] int page = 0,
         [FromQuery] int size = 10)
     {
-        return Ok(await stepService.GetAll(page, size));
+        var result = await stepService.GetAll(page, size);
+
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 
     [HttpPost]
