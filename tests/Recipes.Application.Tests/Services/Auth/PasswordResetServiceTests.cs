@@ -1,14 +1,17 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using Recipes.Application.DTOs.Auth;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Email;
 using Recipes.Application.Services.Auth;
 using Recipes.Application.Settings;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Token;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Token;
@@ -20,6 +23,7 @@ public class PasswordResetServiceTests
 {
     private const string ResetUrl = "https://chefarchive.test/reset-password";
 
+    private readonly IChangeLogService _changeLogService = Substitute.For<IChangeLogService>();
     private readonly IEmailService _emailService = Substitute.For<IEmailService>();
     private readonly IPasswordService _passwordService = Substitute.For<IPasswordService>();
     private readonly IRefreshTokenRepository _refreshTokenRepository = Substitute.For<IRefreshTokenRepository>();
@@ -35,6 +39,7 @@ public class PasswordResetServiceTests
             _userRepository,
             _resetTokenRepository,
             _refreshTokenRepository,
+            _changeLogService,
             _passwordService,
             _emailService,
             Options.Create(new AppSettings { PasswordResetUrl = ResetUrl, PasswordResetTokenExpirationMinutes = 30 }),
@@ -109,6 +114,41 @@ public class PasswordResetServiceTests
         await _userRepository.Received(1).Update(_user);
         await _refreshTokenRepository.Received(1).DeleteByUser(_user.Id);
         await _resetTokenRepository.Received(1).DeleteByUser(_user.Id);
+    }
+
+    [Fact]
+    public async Task ResetPassword_TokenValido_RegistraChangeLogSemOHashDaSenhaNemOEmail()
+    {
+        var resetToken = new PasswordResetToken(Hash("token-valido"), DateTime.UtcNow.AddMinutes(10), _user);
+        _resetTokenRepository.GetByHash(Hash("token-valido")).Returns(resetToken);
+        _userRepository.GetById(_user.Id).Returns(_user);
+        _passwordService.HashPassword("nova-senha").Returns("hash-novo");
+
+        await _service.ResetPassword(new ResetPasswordRequest { Token = "token-valido", NewPassword = "nova-senha" });
+
+        await _changeLogService.Received(1).RegisterChange(
+            _user,
+            ChangeLogChanges.UPDATE,
+            "User password changed",
+            Arg.Is<JsonObject?>(oldValue =>
+                oldValue!["Name"]!.GetValue<string>() == "Felipe" &&
+                !oldValue.ContainsKey("Email") &&
+                !oldValue.ContainsKey("PasswordHash")),
+            Arg.Is<JsonObject?>(newValue =>
+                newValue!["Name"]!.GetValue<string>() == "Felipe" &&
+                !newValue.ContainsKey("Email") &&
+                !newValue.ContainsKey("PasswordHash")));
+    }
+
+    [Fact]
+    public async Task ResetPassword_TokenInvalido_NaoRegistraChangeLog()
+    {
+        _resetTokenRepository.GetByHash(Arg.Any<string>()).Returns((PasswordResetToken?)null);
+
+        await _service.ResetPassword(new ResetPasswordRequest { Token = "qualquer", NewPassword = "nova-senha" });
+
+        await _changeLogService.DidNotReceiveWithAnyArgs()
+            .RegisterChange<User>(default!, default, default!, default, default);
     }
 
     [Fact]

@@ -2,9 +2,12 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using Microsoft.Extensions.Options;
 using Recipes.Application.DTOs.Auth;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Email;
 using Recipes.Application.Settings;
+using Recipes.Domain.Entities.Admin;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Token;
 using Recipes.Domain.Entities.Users;
 using Recipes.Domain.Interfaces.Token;
@@ -16,6 +19,7 @@ public class PasswordResetService(
     IUserRepository userRepository,
     IPasswordResetTokenRepository passwordResetTokenRepository,
     IRefreshTokenRepository refreshTokenRepository,
+    IChangeLogService changeLogService,
     IPasswordService passwordService,
     IEmailService emailService,
     IOptions<AppSettings> appSettings,
@@ -65,8 +69,13 @@ public class PasswordResetService(
         resetToken.MarkUsed();
         await passwordResetTokenRepository.Update(resetToken);
 
+        var oldValue = ChangeLogBuilder.ToJsonObject(user);
+
         user.ChangePasswordHash(passwordService.HashPassword(request.NewPassword));
         await userRepository.Update(user);
+
+        await changeLogService.RegisterChange(user, ChangeLogChanges.UPDATE, "User password changed",
+            oldValue, ChangeLogBuilder.ToJsonObject(user));
 
         await passwordResetTokenRepository.DeleteByUser(user.Id);
         await refreshTokenRepository.DeleteByUser(user.Id);
