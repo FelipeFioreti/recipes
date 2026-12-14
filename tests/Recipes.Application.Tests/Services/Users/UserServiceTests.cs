@@ -109,7 +109,7 @@ public class UserServiceTests
     }
 
     [Fact]
-    public async Task Create_RegistraChangeLogDeCriacaoSemOHashDaSenha()
+    public async Task Create_RegistraChangeLogDeCriacaoSemOHashDaSenhaNemOEmail()
     {
         _passwordService.HashPassword(Arg.Any<string>()).Returns("hash");
         _repository.Create(Arg.Any<User>()).Returns(callInfo => callInfo.Arg<User>());
@@ -123,7 +123,8 @@ public class UserServiceTests
             "User created",
             Arg.Is<JsonObject?>(oldValue => oldValue == null),
             Arg.Is<JsonObject?>(newValue =>
-                newValue!["Email"]!.GetValue<string>() == "felipe@exemplo.com" &&
+                newValue!["Name"]!.GetValue<string>() == "Felipe" &&
+                !newValue.ContainsKey("Email") &&
                 !newValue.ContainsKey("PasswordHash")));
     }
 

@@ -25,6 +25,8 @@ public class User : BaseEntity, IChangeLogEntity
     }
 
     public string Name { get; private set; } = string.Empty;
+
+    [JsonIgnore]
     public string Email { get; private set; } = string.Empty;
 
     [JsonIgnore]
