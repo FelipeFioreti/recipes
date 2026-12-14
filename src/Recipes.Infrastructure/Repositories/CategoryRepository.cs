@@ -17,7 +17,8 @@ public class CategoryRepository(ApplicationDbContext context) : ICategoryReposit
         if (!string.IsNullOrWhiteSpace(name))
         {
             var term = name.Trim().ToLower();
-            query = query.Where(category => category.Name.ToLower().Contains(term));
+            query = query.Where(category =>
+                EF.Functions.Unaccent(category.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
         }
 
         var total = await query.CountAsync();

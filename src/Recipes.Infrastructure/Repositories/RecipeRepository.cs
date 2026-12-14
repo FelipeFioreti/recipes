@@ -59,7 +59,8 @@ public class RecipeRepository(ApplicationDbContext context) : IRecipeRepository
         if (!string.IsNullOrWhiteSpace(name))
         {
             var term = name.Trim().ToLower();
-            query = query.Where(recipe => recipe.Name.ToLower().Contains(term));
+            query = query.Where(recipe =>
+                EF.Functions.Unaccent(recipe.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
         }
 
         var total = await query.CountAsync();

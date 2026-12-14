@@ -17,7 +17,8 @@ public class UnitRepository(ApplicationDbContext context) : IUnitRepository
         if (!string.IsNullOrWhiteSpace(name))
         {
             var term = name.Trim().ToLower();
-            query = query.Where(unit => unit.Name.ToLower().Contains(term));
+            query = query.Where(unit =>
+                EF.Functions.Unaccent(unit.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
         }
 
         var total = await query.CountAsync();

@@ -54,7 +54,8 @@ public class IngredientRepository(ApplicationDbContext context) : IIngredientRep
         if (!string.IsNullOrWhiteSpace(name))
         {
             var term = name.Trim().ToLower();
-            query = query.Where(ingredient => ingredient.Name.ToLower().Contains(term));
+            query = query.Where(ingredient =>
+                EF.Functions.Unaccent(ingredient.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
         }
 
         var total = await query.CountAsync();
