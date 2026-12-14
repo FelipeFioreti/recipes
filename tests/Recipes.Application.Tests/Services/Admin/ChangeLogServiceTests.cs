@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Services.Admin;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
@@ -26,13 +27,54 @@ public class ChangeLogServiceTests
     }
 
     [Fact]
-    public async Task GetByEntity_RepassaTipoEUuidParaORepositorio()
+    public async Task GetByEntity_RepassaTipoUuidEPaginaParaORepositorio()
     {
-        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>()).Returns([]);
+        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>())
+            .Returns(new PagedResult<ChangeLog>([], 0));
 
-        await _service.GetByEntity(Category.Type, EntityUuid);
+        await _service.GetByEntity(Category.Type, EntityUuid, 2, 10);
 
-        await _repository.Received(1).GetByEntity(EntityType.CATEGORY, EntityUuid);
+        await _repository.Received(1).GetByEntity(EntityType.CATEGORY, EntityUuid, 2, 10);
+    }
+
+    [Fact]
+    public async Task GetByEntity_RetornaOTotalDoRepositorio()
+    {
+        _repository.GetByEntity(EntityType.RECIPE, EntityUuid, 0, 10)
+            .Returns(new PagedResult<ChangeLog>([
+                new ChangeLog(EntityUuid, EntityType.RECIPE, ChangeLogChanges.UPDATE, "Recipe updated",
+                    null, null, 7)
+            ], 23));
+
+        var resultado = await _service.GetByEntity(EntityType.RECIPE, EntityUuid, 0, 10);
+
+        Assert.Single(resultado.Items);
+        Assert.Equal(23, resultado.Total);
+    }
+
+    [Theory]
+    [InlineData(1000, 50)]
+    [InlineData(0, 1)]
+    [InlineData(20, 20)]
+    public async Task GetByEntity_LimitaOTamanhoDaPaginaEntre1E50(int sizePedido, int sizeEsperado)
+    {
+        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>())
+            .Returns(new PagedResult<ChangeLog>([], 0));
+
+        await _service.GetByEntity(EntityType.RECIPE, EntityUuid, 0, sizePedido);
+
+        await _repository.Received(1).GetByEntity(EntityType.RECIPE, EntityUuid, 0, sizeEsperado);
+    }
+
+    [Fact]
+    public async Task GetByEntity_QuandoPaginaNegativa_BuscaAPrimeiraPagina()
+    {
+        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>())
+            .Returns(new PagedResult<ChangeLog>([], 0));
+
+        await _service.GetByEntity(EntityType.RECIPE, EntityUuid, -3, 10);
+
+        await _repository.Received(1).GetByEntity(EntityType.RECIPE, EntityUuid, 0, 10);
     }
 
     [Fact]
@@ -41,13 +83,13 @@ public class ChangeLogServiceTests
         var oldValue = new JsonObject { ["Name"] = "Doces" };
         var newValue = new JsonObject { ["Name"] = "Sobremesas" };
         var user = new User("Felipe", "felipe@exemplo.com", "hash");
-        _repository.GetByEntity(EntityType.CATEGORY, EntityUuid)
-            .Returns([
+        _repository.GetByEntity(EntityType.CATEGORY, EntityUuid, 0, 10)
+            .Returns(new PagedResult<ChangeLog>([
                 new ChangeLog(EntityUuid, EntityType.CATEGORY, ChangeLogChanges.UPDATE, "Category updated",
                     oldValue, newValue, 7) { User = user }
-            ]);
+            ], 1));
 
-        var response = Assert.Single(await _service.GetByEntity(EntityType.CATEGORY, EntityUuid));
+        var response = Assert.Single((await _service.GetByEntity(EntityType.CATEGORY, EntityUuid, 0, 10)).Items);
 
         Assert.Equal(EntityType.CATEGORY, response.EntityType);
         Assert.Equal(EntityUuid, response.EntityUuid);
@@ -63,13 +105,13 @@ public class ChangeLogServiceTests
     [Fact]
     public async Task GetByEntity_QuandoAlteracaoFoiSemLogin_RetornaUserNulo()
     {
-        _repository.GetByEntity(EntityType.USER, EntityUuid)
-            .Returns([
+        _repository.GetByEntity(EntityType.USER, EntityUuid, 0, 10)
+            .Returns(new PagedResult<ChangeLog>([
                 new ChangeLog(EntityUuid, EntityType.USER, ChangeLogChanges.CREATE, "User created",
                     null, new JsonObject { ["Name"] = "Felipe" }, null)
-            ]);
+            ], 1));
 
-        var response = Assert.Single(await _service.GetByEntity(EntityType.USER, EntityUuid));
+        var response = Assert.Single((await _service.GetByEntity(EntityType.USER, EntityUuid, 0, 10)).Items);
 
         Assert.Null(response.UserId);
         Assert.Null(response.User);
@@ -78,9 +120,13 @@ public class ChangeLogServiceTests
     [Fact]
     public async Task GetByEntity_QuandoNaoHaRegistros_RetornaListaVazia()
     {
-        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>()).Returns([]);
+        _repository.GetByEntity(Arg.Any<EntityType>(), Arg.Any<Guid>(), Arg.Any<int>(), Arg.Any<int>())
+            .Returns(new PagedResult<ChangeLog>([], 0));
 
-        Assert.Empty(await _service.GetByEntity(EntityType.RECIPE, EntityUuid));
+        var resultado = await _service.GetByEntity(EntityType.RECIPE, EntityUuid, 0, 10);
+
+        Assert.Empty(resultado.Items);
+        Assert.Equal(0, resultado.Total);
     }
 
     [Fact]

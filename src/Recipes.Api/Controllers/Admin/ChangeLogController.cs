@@ -14,8 +14,14 @@ public class ChangeLogController(IChangeLogService changeLogService) : Controlle
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ChangeLogResponse>>> GetByEntity(
         [FromQuery] EntityType entityType,
-        [FromQuery] Guid entityUuid)
+        [FromQuery] Guid entityUuid,
+        [FromQuery] int page = 0,
+        [FromQuery] int size = 10)
     {
-        return Ok(await changeLogService.GetByEntity(entityType, entityUuid));
+        var result = await changeLogService.GetByEntity(entityType, entityUuid, page, size);
+
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 }

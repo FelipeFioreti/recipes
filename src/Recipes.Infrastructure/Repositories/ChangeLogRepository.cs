@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Interfaces.Admin;
@@ -11,16 +12,24 @@ public class ChangeLogRepository(ApplicationDbContext context) : IChangeLogRepos
 {
     private readonly DbSet<ChangeLog> _dbSet = context.ChangeLogs;
 
-    public async Task<IEnumerable<ChangeLog>> GetByEntity(EntityType entityType, Guid entityUuid)
+    public async Task<PagedResult<ChangeLog>> GetByEntity(EntityType entityType, Guid entityUuid, int page, int size)
     {
-        return await _dbSet
-            .AsNoTracking()
+        var query = _dbSet
             .IgnoreQueryFilters([QueryFilters.SoftDelete])
+            .Where(changeLog => changeLog.EntityType == entityType && changeLog.EntityUuid == entityUuid);
+
+        var total = await query.CountAsync();
+
+        var items = await query
+            .AsNoTracking()
             .Include(changeLog => changeLog.User)
-            .Where(changeLog => changeLog.EntityType == entityType && changeLog.EntityUuid == entityUuid)
             .OrderByDescending(changeLog => changeLog.CreatedAt)
             .ThenByDescending(changeLog => changeLog.Id)
+            .Skip(page * size)
+            .Take(size)
             .ToListAsync();
+
+        return new PagedResult<ChangeLog>(items, total);
     }
 
     public async Task<ChangeLog> Create(ChangeLog changeLog)
