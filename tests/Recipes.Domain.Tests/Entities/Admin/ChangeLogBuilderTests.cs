@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Recipes.Domain.Entities.Admin;
+using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Entities.Users;
@@ -93,6 +94,23 @@ public class ChangeLogBuilderTests
         Assert.False(json.ContainsKey(nameof(User.RefreshTokens)));
         Assert.False(json.ContainsKey(nameof(User.PasswordResetTokens)));
         Assert.False(json.ContainsKey(nameof(User.ChangeLogs)));
+    }
+
+    [Fact]
+    public void ToJsonObject_QuandoNavegacaoFormaCiclo_GravaNullEmVezDeLancarExcecao()
+    {
+        var entidade = new EntidadeComCiclo();
+        entidade.Outra = entidade;
+
+        var json = ChangeLogBuilder.ToJsonObject(entidade);
+
+        Assert.True(json.ContainsKey(nameof(EntidadeComCiclo.Outra)));
+        Assert.Null(json[nameof(EntidadeComCiclo.Outra)]);
+    }
+
+    private sealed class EntidadeComCiclo : BaseEntity
+    {
+        public EntidadeComCiclo? Outra { get; set; }
     }
 
     private sealed record IngredientData(int? Id, string Name, decimal Quantity, int UnitId) : IRecipeIngredientData;

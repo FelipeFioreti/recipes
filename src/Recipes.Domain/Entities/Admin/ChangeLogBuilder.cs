@@ -10,7 +10,8 @@ public static class ChangeLogBuilder
 {
     private static readonly JsonSerializerOptions SnapshotOptions = new()
     {
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter() },
+        ReferenceHandler = ReferenceHandler.IgnoreCycles
     };
 
     public static ChangeLog Build(
