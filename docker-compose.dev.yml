@@ -33,6 +33,7 @@ services:
     build:
       context: .
       dockerfile: src/Recipes.Api/Dockerfile.migrations
+    pull_policy: build
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       AppSettings__Secret: migration-only-placeholder-secret-0123456789
