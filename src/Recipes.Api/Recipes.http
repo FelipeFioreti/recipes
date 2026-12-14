@@ -22,6 +22,12 @@ GET {{Recipes_HostAddress}}/api/Recipe/1
 Accept: application/json
 Authorization: Bearer {{accessToken}}
 
+### Historico de alteracoes de uma entidade (exige login de admin; o uuid vem do campo "uuid" da entidade)
+# entityType: RECIPE, CATEGORY, UNIT ou USER
+GET {{Recipes_HostAddress}}/api/ChangeLog?entityType=RECIPE&entityUuid=uuid-da-entidade&page=0&size=10
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
 ### Esqueci minha senha (sempre 204; envia email com link se o usuario existir)
 POST {{Recipes_HostAddress}}/api/Account/forgot-password
 Content-Type: application/json
