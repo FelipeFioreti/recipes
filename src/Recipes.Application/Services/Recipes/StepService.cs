@@ -1,9 +1,12 @@
 using Recipes.Application.Constants;
 using Recipes.Application.DTOs.Recipes;
+using Recipes.Application.Interfaces.Admin;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Recipes;
 using Recipes.Application.Mappings;
 using Recipes.Domain.Common;
+using Recipes.Domain.Entities.Admin;
+using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 
@@ -12,6 +15,7 @@ namespace Recipes.Application.Services.Recipes;
 public class StepService(
     IStepRepository stepRepository,
     IRecipeRepository recipeRepository,
+    IChangeLogService changeLogService,
     IUserContext userContext,
     ILogger<StepService> logger) : IStepService
 {
@@ -49,9 +53,25 @@ public class StepService(
         if (!hasAccessToRecipe)
             return null;
 
+        var recipe = await recipeRepository.GetById(request.RecipeId);
+
+        if (recipe == null)
+            return null;
+
+        var oldValue = ChangeLogBuilder.ToJsonObject(recipe);
+
         var step = await stepRepository.Create(new Step(request.RecipeId, request.Position, request.Description));
 
-        return step?.ToResponse();
+        if (step == null)
+            return null;
+
+        var updatedRecipe = await recipeRepository.GetById(request.RecipeId);
+
+        if (updatedRecipe != null)
+            await changeLogService.RegisterChange(updatedRecipe, ChangeLogChanges.UPDATE, "Step created",
+                oldValue, ChangeLogBuilder.ToJsonObject(updatedRecipe));
+
+        return step.ToResponse();
     }
 
     public async Task<StepResponse?> Update(UpdateStepRequest request)
@@ -65,11 +85,27 @@ public class StepService(
         if (existingStep == null)
             return null;
 
+        var recipe = await recipeRepository.GetById(existingStep.RecipeId);
+
+        if (recipe == null)
+            return null;
+
+        var oldValue = ChangeLogBuilder.ToJsonObject(recipe);
+
         existingStep.Update(request.Description, request.Position);
 
         var updatedStep = await stepRepository.Update(existingStep);
 
-        return updatedStep?.ToResponse();
+        if (updatedStep == null)
+            return null;
+
+        var updatedRecipe = await recipeRepository.GetById(existingStep.RecipeId);
+
+        if (updatedRecipe != null)
+            await changeLogService.RegisterChange(updatedRecipe, ChangeLogChanges.UPDATE, "Step updated",
+                oldValue, ChangeLogBuilder.ToJsonObject(updatedRecipe));
+
+        return updatedStep.ToResponse();
     }
 
     public async Task<bool> Disable(int id)
@@ -83,8 +119,21 @@ public class StepService(
         if (step == null)
             return false;
 
+        var recipe = await recipeRepository.GetById(step.RecipeId);
+
+        if (recipe == null)
+            return false;
+
+        var oldValue = ChangeLogBuilder.ToJsonObject(recipe);
+
         step.Disable();
         await stepRepository.Update(step);
+
+        var updatedRecipe = await recipeRepository.GetById(step.RecipeId);
+
+        if (updatedRecipe != null)
+            await changeLogService.RegisterChange(updatedRecipe, ChangeLogChanges.UPDATE, "Step deleted",
+                oldValue, ChangeLogBuilder.ToJsonObject(updatedRecipe));
 
         return true;
     }
