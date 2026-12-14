@@ -23,12 +23,14 @@ public class RecipeController(IRecipeService recipeService) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<RecipeResponse>>> GetAll([FromQuery] int page = 0,
-        [FromQuery] int size = 10)
+    public async Task<ActionResult<IEnumerable<RecipeResponse>>> GetAll([FromQuery] string? name,
+        [FromQuery] int page = 0, [FromQuery] int size = 10)
     {
-        var recipes = await recipeService.GetAll(page, size);
+        var result = await recipeService.GetAll(name, page, size);
 
-        return Ok(recipes);
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 
     [HttpPost]

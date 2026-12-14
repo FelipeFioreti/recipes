@@ -1,5 +1,3 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
@@ -8,9 +6,10 @@ using Recipes.Domain.Entities.Token;
 
 namespace Recipes.Domain.Entities.Users;
 
-[Table("Users")]
-public class User : BaseEntity
+public class User : BaseEntity, IChangeLogEntity
 {
+    public static EntityType Type => EntityType.USER;
+
     public User()
     {
     }
@@ -23,19 +22,19 @@ public class User : BaseEntity
         Role = Roles.USER;
     }
 
-    [MaxLength(255)] [Required] public string Name { get; private set; } = string.Empty;
-    [MaxLength(255)] [Required] public string Email { get; private set; } = string.Empty;
+    public string Name { get; private set; } = string.Empty;
 
-    [MaxLength(255)]
-    [Required]
+    [JsonIgnore]
+    public string Email { get; private set; } = string.Empty;
+
     [JsonIgnore]
     public string PasswordHash { get; private set; } = string.Empty;
 
-    [MaxLength(50)] [Required] public Roles Role { get; private set; }
+    public Roles Role { get; private set; }
 
-    public ICollection<Recipe>? Recipes { get; init; } = new List<Recipe>();
-    public ICollection<RefreshToken>? RefreshTokens { get; init; } = new List<RefreshToken>();
-    public ICollection<PasswordResetToken>? PasswordResetTokens { get; init; } = new List<PasswordResetToken>();
+    [JsonIgnore] public ICollection<Recipe>? Recipes { get; init; } = new List<Recipe>();
+    [JsonIgnore] public ICollection<RefreshToken>? RefreshTokens { get; init; } = new List<RefreshToken>();
+    [JsonIgnore] public ICollection<PasswordResetToken>? PasswordResetTokens { get; init; } = new List<PasswordResetToken>();
 
     public void Update(string name)
     {

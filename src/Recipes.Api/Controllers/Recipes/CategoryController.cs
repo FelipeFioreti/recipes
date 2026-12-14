@@ -24,10 +24,14 @@ public class CategoryController(ICategoryService categoryService) : ControllerBa
 
     [Authorize(Roles = nameof(Roles.USER))]
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<CategoryResponse>>> GetAll([FromQuery] int page = 0,
-        [FromQuery] int size = 10)
+    public async Task<ActionResult<IEnumerable<CategoryResponse>>> GetAll([FromQuery] string? name,
+        [FromQuery] int page = 0, [FromQuery] int size = 10)
     {
-        return Ok(await categoryService.GetAll(page, size));
+        var result = await categoryService.GetAll(name, page, size);
+
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 
     [Authorize(Roles = nameof(Roles.ADMIN))]

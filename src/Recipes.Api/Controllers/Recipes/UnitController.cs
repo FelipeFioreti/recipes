@@ -24,10 +24,14 @@ public class UnitController(IUnitService unitService) : ControllerBase
 
     [Authorize(Roles = nameof(Roles.USER))]
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<UnitResponse>>> GetAll([FromQuery] int page = 0,
-        [FromQuery] int size = 10)
+    public async Task<ActionResult<IEnumerable<UnitResponse>>> GetAll([FromQuery] string? name,
+        [FromQuery] int page = 0, [FromQuery] int size = 10)
     {
-        return Ok(await unitService.GetAll(page, size));
+        var result = await unitService.GetAll(name, page, size);
+
+        Response.Headers["X-Total-Count"] = result.Total.ToString();
+
+        return Ok(result.Items);
     }
 
     [Authorize(Roles = nameof(Roles.ADMIN))]

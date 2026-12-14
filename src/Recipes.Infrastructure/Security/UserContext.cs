@@ -7,13 +7,11 @@ namespace Recipes.Infrastructure.Security;
 
 public class UserContext(IHttpContextAccessor httpContextAccessor) : IUserContext
 {
-    private ClaimsPrincipal Principal =>
-        httpContextAccessor.HttpContext?.User
-        ?? throw new UnauthorizedException("Authenticated user not found.");
+    private ClaimsPrincipal? Principal => httpContextAccessor.HttpContext?.User;
 
     public int GetUserId()
     {
-        IsAuthenticated();
+        EnsureAuthenticated();
 
         var claimValue = Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
@@ -22,17 +20,26 @@ public class UserContext(IHttpContextAccessor httpContextAccessor) : IUserContex
             : throw new UnauthorizedException("Authenticated user id claim is missing.");
     }
 
-    public bool IsAdmin()
+    public int? GetUserIdOrNull()
     {
-        IsAuthenticated();
-
-        return Principal.IsInRole(nameof(Roles.ADMIN));
+        return IsAuthenticated() ? GetUserId() : null;
     }
 
-    private void IsAuthenticated()
+    public bool IsAdmin()
     {
-        if (Principal.Identity?.IsAuthenticated != true)
-            throw new UnauthorizedException(
-                "User is not authenticated.");
+        EnsureAuthenticated();
+
+        return Principal?.IsInRole(nameof(Roles.ADMIN)) == true;
+    }
+
+    private bool IsAuthenticated()
+    {
+        return Principal?.Identity?.IsAuthenticated == true;
+    }
+
+    private void EnsureAuthenticated()
+    {
+        if (!IsAuthenticated())
+            throw new UnauthorizedException("User is not authenticated.");
     }
 }

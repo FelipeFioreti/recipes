@@ -4,15 +4,12 @@ using Recipes.Domain.Entities.Recipes;
 
 namespace Recipes.Infrastructure.Data.Configurations;
 
-public class RecipeConfiguration : IEntityTypeConfiguration<Recipe>
+public class RecipeConfiguration : BaseEntityConfiguration<Recipe>
 {
-    public void Configure(EntityTypeBuilder<Recipe> builder)
+    protected override void ConfigureEntity(EntityTypeBuilder<Recipe> builder)
     {
         builder.ToTable("Recipes");
 
-        builder.HasQueryFilter(e => e.DeletedAt == null);
-
-        builder.HasKey(e => e.Id);
         builder.Property(e => e.Name)
             .IsRequired()
             .HasMaxLength(255);

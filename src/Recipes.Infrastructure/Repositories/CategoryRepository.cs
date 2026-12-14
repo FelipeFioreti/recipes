@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Recipes.Domain.Common;
 using Recipes.Domain.Entities.Recipes;
 using Recipes.Domain.Interfaces.Recipes;
 using Recipes.Infrastructure.Data.Context;
@@ -9,14 +10,28 @@ public class CategoryRepository(ApplicationDbContext context) : ICategoryReposit
 {
     private readonly DbSet<Category> _dbSet = context.Categories;
 
-    public async Task<IEnumerable<Category>> GetAll(int page = 0, int size = 10)
+    public async Task<PagedResult<Category>> GetAll(string? name, int page, int size)
     {
-        return await _dbSet
+        IQueryable<Category> query = _dbSet;
+
+        if (!string.IsNullOrWhiteSpace(name))
+        {
+            var term = name.Trim().ToLower();
+            query = query.Where(category =>
+                EF.Functions.Unaccent(category.Name.ToLower()).Contains(EF.Functions.Unaccent(term)));
+        }
+
+        var total = await query.CountAsync();
+
+        var items = await query
             .AsNoTracking()
-            .OrderBy(x => x.Id)
+            .OrderByDescending(category => category.UpdatedAt)
+            .ThenByDescending(category => category.Id)
             .Skip(page * size)
             .Take(size)
             .ToListAsync();
+
+        return new PagedResult<Category>(items, total);
     }
 
     public async Task<Category?> GetById(int id)

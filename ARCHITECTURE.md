@@ -183,6 +183,7 @@ Nenhum segredo entra em imagem Docker, código-fonte ou log — todos são injet
 - **Deploy só em tag, nunca em todo push**: separa "publiquei uma imagem" de "isso está em produção" — dá controle explícito sobre o que vai pro ar e quando.
 - **Email num worker separado, via RabbitMQ**: a requisição não espera o SMTP (o tempo de resposta do `forgot-password` não denuncia se o email existe), retries e dead-letter ficam fora da API, e os segredos SMTP ficam só no worker. Fica no mesmo projeto Compose da API porque é deployado junto com ela e compartilha a mesma tag de versão.
 - **`RabbitMQ.Client` direto, sem MassTransit**: a v9 do MassTransit passou a ter licença comercial, e a necessidade aqui (uma fila, um consumidor) não justifica a abstração.
+- **Busca por nome sem acento com a extensão `unaccent` do Postgres**: as listagens comparam `unaccent(lower(nome))`, então "acucar" encontra "Açúcar". A extensão é criada pela migration `AddUnaccentExtension` (`CREATE EXTENSION IF NOT EXISTS unaccent`), então o usuário de banco usado pelo serviço `migration` precisa ter permissão para criar extensões.
 
 ## Repositórios relacionados
 

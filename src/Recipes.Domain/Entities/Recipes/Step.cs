@@ -1,11 +1,9 @@
-using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Base;
 
 namespace Recipes.Domain.Entities.Recipes;
 
-[Table("Steps")]
 public class Step : BaseEntity
 {
     [SetsRequiredMembers]
@@ -31,11 +29,11 @@ public class Step : BaseEntity
     }
 
     public int RecipeId { get; set; }
-    public Recipe Recipe { get; set; } = null!;
+    [JsonIgnore] public Recipe Recipe { get; set; } = null!;
 
     public int Position { get; set; }
 
-    [MaxLength(2000)] [Required] public required string Description { get; set; }
+    public required string Description { get; set; }
 
     public void Update(string description, int position)
     {

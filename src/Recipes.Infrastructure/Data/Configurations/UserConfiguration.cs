@@ -5,15 +5,12 @@ using Recipes.Domain.Entities.Users;
 
 namespace Recipes.Infrastructure.Data.Configurations;
 
-public class UserConfiguration : IEntityTypeConfiguration<User>
+public class UserConfiguration : BaseEntityConfiguration<User>
 {
-    public void Configure(EntityTypeBuilder<User> builder)
+    protected override void ConfigureEntity(EntityTypeBuilder<User> builder)
     {
         builder.ToTable("Users");
 
-        builder.HasQueryFilter(e => e.DeletedAt == null);
-
-        builder.HasKey(e => e.Id);
         builder.Property(e => e.Name)
             .IsRequired()
             .HasMaxLength(255);

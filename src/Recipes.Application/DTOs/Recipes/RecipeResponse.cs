@@ -7,6 +7,7 @@ public record RecipeResponse
     public RecipeResponse(Recipe recipe)
     {
         Id = recipe.Id;
+        Uuid = recipe.Uuid;
         Name = recipe.Name;
         Description = recipe.Description;
         CategoryId = recipe.CategoryId;
@@ -30,6 +31,7 @@ public record RecipeResponse
     }
 
     public int Id { get; init; }
+    public Guid Uuid { get; init; }
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
     public int CategoryId { get; init; }

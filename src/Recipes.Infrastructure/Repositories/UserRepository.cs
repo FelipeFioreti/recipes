@@ -9,7 +9,7 @@ public class UserRepository(ApplicationDbContext context) : IUserRepository
 {
     private readonly DbSet<User> _dbSet = context.Users;
 
-    public async Task<IEnumerable<User>> GetAll(int page = 1, int size = 10)
+    public async Task<IEnumerable<User>> GetAll(int page = 0, int size = 10)
     {
         return await _dbSet
             .AsNoTracking()

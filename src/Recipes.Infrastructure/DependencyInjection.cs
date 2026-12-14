@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using Recipes.Application.Interfaces.Auth;
 using Recipes.Application.Interfaces.Email;
+using Recipes.Domain.Interfaces.Admin;
 using Recipes.Domain.Interfaces.Recipes;
 using Recipes.Domain.Interfaces.Token;
 using Recipes.Domain.Interfaces.Users;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
         services.AddScoped<IStepRepository, StepRepository>();
         services.AddScoped<IUnitRepository, UnitRepository>();
+        services.AddScoped<IChangeLogRepository, ChangeLogRepository>();
 
         services.AddQuartz(options =>
         {
