@@ -76,9 +76,7 @@ public class ChangeLogBuilderTests
 
         Assert.False(recipeJson.ContainsKey(nameof(Recipe.User)));
         Assert.False(recipeJson.ContainsKey(nameof(Recipe.Category)));
-        Assert.False(recipeJson.ContainsKey(nameof(Recipe.ChangeLogs)));
         Assert.False(categoryJson.ContainsKey(nameof(Category.Recipes)));
-        Assert.False(categoryJson.ContainsKey(nameof(Category.ChangeLogs)));
     }
 
     [Fact]
@@ -93,7 +91,6 @@ public class ChangeLogBuilderTests
         Assert.False(json.ContainsKey(nameof(User.Recipes)));
         Assert.False(json.ContainsKey(nameof(User.RefreshTokens)));
         Assert.False(json.ContainsKey(nameof(User.PasswordResetTokens)));
-        Assert.False(json.ContainsKey(nameof(User.ChangeLogs)));
     }
 
     [Fact]

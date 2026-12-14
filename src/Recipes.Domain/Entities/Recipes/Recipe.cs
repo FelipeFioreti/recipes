@@ -1,6 +1,4 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
-using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Users;
@@ -52,8 +50,6 @@ public class Recipe : BaseEntity, IChangeLogEntity
 
     public ICollection<Ingredient> Ingredients { get; init; } = [];
     public ICollection<Step> Steps { get; init; } = [];
-
-    [JsonIgnore] [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(
         string name,

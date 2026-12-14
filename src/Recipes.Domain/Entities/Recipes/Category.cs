@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
-using System.Text.Json.Serialization;
-using Recipes.Domain.Entities.Admin;
+﻿using System.Text.Json.Serialization;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 
@@ -21,8 +19,6 @@ public class Category : BaseEntity, IChangeLogEntity
 
     public string Name { get; set; } = string.Empty;
     [JsonIgnore] public ICollection<Recipe>? Recipes { get; set; } = new List<Recipe>();
-    
-    [JsonIgnore] [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string name)
     {

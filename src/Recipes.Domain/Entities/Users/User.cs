@@ -1,6 +1,4 @@
-using System.ComponentModel.DataAnnotations.Schema;
 using System.Text.Json.Serialization;
-using Recipes.Domain.Entities.Admin;
 using Recipes.Domain.Entities.Base;
 using Recipes.Domain.Entities.Enums;
 using Recipes.Domain.Entities.Recipes;
@@ -37,8 +35,6 @@ public class User : BaseEntity, IChangeLogEntity
     [JsonIgnore] public ICollection<Recipe>? Recipes { get; init; } = new List<Recipe>();
     [JsonIgnore] public ICollection<RefreshToken>? RefreshTokens { get; init; } = new List<RefreshToken>();
     [JsonIgnore] public ICollection<PasswordResetToken>? PasswordResetTokens { get; init; } = new List<PasswordResetToken>();
-
-    [JsonIgnore] [NotMapped] public ICollection<ChangeLog> ChangeLogs { get; } = [];
 
     public void Update(string name)
     {
